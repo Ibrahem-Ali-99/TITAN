@@ -13,7 +13,6 @@ import { formatUtc } from "@/lib/utils";
 
 type Meta = {
   recordedAt: string;
-  seed: number;
   warehousePublicationId: string | null;
   methodology: string | null;
 };
@@ -27,7 +26,6 @@ export function RecordedDemoIndicator() {
       .then((manifest) => {
         setMeta({
           recordedAt: manifest.recorded_at,
-          seed: manifest.dataset.seed,
           warehousePublicationId: manifest.publication.warehouse_publication_id,
           methodology: manifest.methodology ?? null,
         });
@@ -35,9 +33,8 @@ export function RecordedDemoIndicator() {
       .catch(() => {
         setMeta({
           recordedAt: showcaseNowIso(),
-          seed: 0,
           warehousePublicationId: "unavailable",
-          methodology: "Fixture manifest could not be loaded in this build.",
+          methodology: "Demo information could not be loaded in this build.",
         });
       });
   }, []);
@@ -49,32 +46,27 @@ export function RecordedDemoIndicator() {
       <PopoverTrigger asChild>
         <Button variant="outline" size="sm" className="gap-1.5">
           <Badge variant="secondary" className="rounded-sm px-1.5 py-0 text-[10px] font-semibold uppercase">
-            Recorded demo
+            Demo workspace
           </Badge>
-          <span className="hidden text-xs sm:inline">Snapshot data</span>
           <Info className="size-3.5 opacity-70" />
-          <span className="sr-only">Recorded demo information</span>
+          <span className="sr-only">Demo workspace information</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 text-sm">
         <div className="flex flex-col gap-2">
-          <p className="font-medium">Recorded operations snapshot</p>
+          <p className="font-medium">About this demonstration</p>
           <p className="text-muted-foreground text-xs leading-relaxed">
-            Metrics and events come from captured API fixtures and a replay bundle. No live writes occur in this
-            showcase.
+            This hosted console uses sample commerce data and recorded application responses. Live Kafka,
+            Spark, and warehouse integrations are not connected here. Writes from the UI are preview-only.
           </p>
           <Separator />
           <dl className="grid gap-1.5 text-xs">
             <div className="flex justify-between gap-3">
-              <dt className="text-muted-foreground">Recorded</dt>
+              <dt className="text-muted-foreground">Captured</dt>
               <dd className="font-mono text-right">{meta ? formatUtc(meta.recordedAt) : "Loading…"}</dd>
             </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-muted-foreground">Dataset seed</dt>
-              <dd className="font-mono">{meta?.seed ?? "—"}</dd>
-            </div>
             <div className="flex flex-col gap-1">
-              <dt className="text-muted-foreground">Warehouse publication</dt>
+              <dt className="text-muted-foreground">Active warehouse publication</dt>
               <dd className="font-mono break-all text-[11px]">{meta?.warehousePublicationId ?? "—"}</dd>
             </div>
           </dl>

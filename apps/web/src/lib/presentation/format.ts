@@ -116,9 +116,9 @@ export function formatPublicationSummary(
   options?: { recordedAt?: string | null; kind?: "warehouse" | "silver" },
 ): string {
   if (!publicationId) return "No active publication";
-  const kind = options?.kind === "silver" ? "Silver lineage" : "Warehouse snapshot";
+  const kind = options?.kind === "silver" ? "Silver lineage" : "Warehouse publication";
   const shortRef = publicationId.slice(0, 8);
-  const recorded = options?.recordedAt?.slice(0, 10);
-  if (recorded) return `${kind} recorded ${recorded} · ref ${shortRef}…`;
+  const asOf = options?.recordedAt?.slice(0, 10);
+  if (asOf) return `${kind} as of ${asOf} · ref ${shortRef}…`;
   return `${kind} · ref ${shortRef}…`;
 }

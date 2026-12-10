@@ -207,7 +207,7 @@ export function PipelinesDashboard() {
   return (
     <PageFrame
       title="Pipelines"
-      description="Trace processing stages and recorded orchestration evidence"
+      description="Trace processing stages and orchestration evidence"
       aside={
         <StatusBadge tone={warehouse?.ready ? "ok" : "warn"}>
           {warehouse?.ready ? "Published" : "Not serving"}
@@ -342,7 +342,7 @@ export function PipelinesDashboard() {
               <CardDescription>Identifiers from the active API response</CardDescription>
               <CardAction>
                 {SHOWCASE_MODE ? (
-                  <StatusBadge tone="info">Recorded snapshot</StatusBadge>
+                  <StatusBadge tone="info">Publication history</StatusBadge>
                 ) : (
                   <Button variant="outline" size="sm" asChild>
                     <a href="http://localhost:3002" target="_blank" rel="noreferrer">

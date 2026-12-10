@@ -1,0 +1,125 @@
+{
+  "generated_at": "2026-12-10T20:19:07.770142+00:00",
+  "base_url": "http://127.0.0.1:50902/TITAN",
+  "routes": {
+    "overview:dark": {
+      "h1": "Overview",
+      "axe": [],
+      "overflow": false
+    },
+    "streaming:dark": {
+      "h1": "Streaming",
+      "axe": [],
+      "overflow": false
+    },
+    "data-sources:dark": {
+      "h1": "Data sources",
+      "axe": [],
+      "overflow": false
+    },
+    "pipelines:dark": {
+      "h1": "Pipelines",
+      "axe": [],
+      "overflow": false
+    },
+    "warehouse:dark": {
+      "h1": "Warehouse analytics",
+      "axe": [],
+      "overflow": false
+    },
+    "data-quality:dark": {
+      "h1": "Data quality",
+      "axe": [],
+      "overflow": false
+    },
+    "monitoring:dark": {
+      "h1": "Monitoring",
+      "axe": [],
+      "overflow": false
+    },
+    "ml:dark": {
+      "h1": "Machine learning",
+      "axe": [],
+      "overflow": false
+    },
+    "evidence:dark": {
+      "h1": "Engineering evidence",
+      "axe": [],
+      "overflow": false
+    },
+    "overview:light": {
+      "h1": "Overview",
+      "axe": [],
+      "overflow": false
+    },
+    "streaming:light": {
+      "h1": "Streaming",
+      "axe": [],
+      "overflow": false
+    },
+    "data-sources:light": {
+      "h1": "Data sources",
+      "axe": [],
+      "overflow": false
+    },
+    "pipelines:light": {
+      "h1": "Pipelines",
+      "axe": [],
+      "overflow": false
+    },
+    "warehouse:light": {
+      "h1": "Warehouse analytics",
+      "axe": [],
+      "overflow": false
+    },
+    "data-quality:light": {
+      "h1": "Data quality",
+      "axe": [],
+      "overflow": false
+    },
+    "monitoring:light": {
+      "h1": "Monitoring",
+      "axe": [],
+      "overflow": false
+    },
+    "ml:light": {
+      "h1": "Machine learning",
+      "axe": [],
+      "overflow": false
+    },
+    "evidence:light": {
+      "h1": "Engineering evidence",
+      "axe": [],
+      "overflow": false
+    }
+  },
+  "checks": {
+    "first_visit_dark": true,
+    "demo_workspace": true,
+    "theme_persist": {
+      "dark": false,
+      "theme": "light"
+    },
+    "data_sources_text_snip": "TI\nTITAN\nWorkspace\nOverview\nStreaming\nData Sources\nData Platform\nPipelines\nWarehouse\nData Quality\nIntelligence\nMonitoring\nMachine Learning\nEvidence\nDemo workspace\nSample data \u00b7 recorded responses\nToggle Sidebar\nTITAN\nData Sources\nDEMO WORKSPACE\nDemo workspace information\nData sources\n\nOperational ingestion hub \u2014 REST, CSV, and producer channels with auditable outcomes\n\n3 channels\nAvailable\nREST AP",
+    "quality_has_failure_copy": true
+  },
+  "screenshots": [
+    "docs/assets/portfolio-presentation/overview-dark-1440x900.png",
+    "docs/assets/portfolio-presentation/overview-dark-1440x900.png",
+    "docs/assets/portfolio-presentation/streaming-dark-1440x900.png",
+    "docs/assets/portfolio-presentation/data-sources-dark-1440x900.png",
+    "docs/assets/portfolio-presentation/pipelines-dark-1440x900.png",
+    "docs/assets/portfolio-presentation/warehouse-dark-1440x900.png",
+    "docs/assets/portfolio-presentation/data-quality-dark-1440x900.png",
+    "docs/assets/portfolio-presentation/monitoring-dark-1440x900.png",
+    "docs/assets/portfolio-presentation/ml-dark-1440x900.png",
+    "docs/assets/portfolio-presentation/evidence-dark-1440x900.png",
+    "docs/assets/portfolio-presentation/data-quality-expanded-dark-1440x900.png",
+    "docs/assets/portfolio-presentation/evidence-dark-1440x900.png",
+    "docs/assets/portfolio-presentation/data-quality-dark-390x844.png",
+    "docs/assets/portfolio-presentation/evidence-dark-390x844.png",
+    "docs/assets/portfolio-presentation/data-sources-dark-390x844.png"
+  ],
+  "console_errors": [],
+  "bad_requests": []
+}

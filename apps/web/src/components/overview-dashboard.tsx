@@ -153,7 +153,7 @@ export function OverviewDashboard() {
       {
         id: "kafka",
         label: "Kafka",
-        detail: "Synthetic & REST transport",
+        detail: "Event transport",
         state: snapshot.lag?.available ? "observed" : "not measured",
         tone: archTone(snapshot.lag?.available ? "observed" : "not measured"),
         href: "/streaming",
@@ -229,11 +229,7 @@ export function OverviewDashboard() {
     <PageFrame
       title="Overview"
       titleId="overview-page-title"
-      description={
-        SHOWCASE_MODE
-          ? `Recorded operations snapshot of the TITAN data platform${recordedAt ? ` · ${formatUtc(recordedAt)} UTC` : ""}`
-          : "Operational intelligence across ingestion, lake publication, and warehouse serving"
-      }
+      description="Operational intelligence across ingestion, lake publication, and warehouse serving"
     >
       {refreshError ? (
         <div className="px-4 lg:px-6">

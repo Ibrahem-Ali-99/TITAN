@@ -395,7 +395,7 @@ export function QualityDashboard() {
           <Card className="min-w-0">
             <CardHeader>
               <CardTitle>Execution history</CardTitle>
-              <CardDescription>Recorded quality runs and publication state</CardDescription>
+              <CardDescription>Quality runs and publication state</CardDescription>
             </CardHeader>
             <div className="px-6 pb-6">
               {runs.length ? (

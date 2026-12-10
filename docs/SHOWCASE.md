@@ -1,8 +1,8 @@
 # Static console showcase (GitHub Pages)
 
-A free, static copy of the TITAN operations console for public engineering demonstration. It renders the production Next.js dashboards over **recorded** API fixtures and an **event replay** bundle. It has **no backend**.
+A free, static copy of the TITAN operations console for public engineering demonstration. It renders the production Next.js dashboards over recorded API fixtures and an event-replay bundle. The hosted site has no live backend.
 
-Status: built from committed fixtures; publishing is manual via the `showcase-pages` workflow after enabling GitHub Pages (Actions source).
+Status: built from committed fixtures; publishing is manual via the `showcase-pages` workflow after enabling GitHub Pages (Actions source). The compact **Demo workspace** control discloses sample data and recorded responses.
 
 ## What it is and is not
 
@@ -10,13 +10,13 @@ Status: built from committed fixtures; publishing is manual via the `showcase-pa
 | --- | --- |
 | Nine routes: Overview through Evidence | Production components with `NEXT_PUBLIC_SHOWCASE_MODE=replay` |
 | Streaming replay | Client-side playback of `event-replay.jsonl` |
-| CSV upload / resume | Simulated responses; no Kafka publish |
+| CSV upload / resume | Preview-only in the demo workspace |
 | Engineering evidence | Repository-backed metrics with file links |
 | Theme and navigation | Production shell |
 
 | Not shown | Why |
 | --- | --- |
-| Live Kafka, Spark, ClickHouse, Dagster | Static hosting; honest labeling |
+| Live Kafka, Spark, ClickHouse, Dagster | Static hosting; disclosed in Demo workspace |
 | OIDC / admin tokens | Removed from static export |
 | Grafana/Prometheus localhost | Replaced with recorded metrics + evidence links |
 

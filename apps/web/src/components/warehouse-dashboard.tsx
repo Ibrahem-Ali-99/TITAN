@@ -310,7 +310,7 @@ export function WarehouseDashboard() {
               <Card className="min-w-0">
                 <CardHeader>
                   <CardTitle>Publication history</CardTitle>
-                  <CardDescription>Recorded warehouse loads; the active publication remains explicit</CardDescription>
+                  <CardDescription>Warehouse loads; the active publication remains explicit</CardDescription>
                 </CardHeader>
                 <div className="px-6 pb-6">
                   {status.recent_loads.length ? (

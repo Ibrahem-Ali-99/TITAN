@@ -89,9 +89,9 @@ export function TitanAppSidebar({ ...props }: React.ComponentProps<typeof Sideba
               <SidebarMenuButton className="h-auto items-start py-2">
                 <Activity />
                 <span className="flex flex-col gap-0.5 text-left text-xs leading-snug">
-                  <span className="font-medium">{SHOWCASE_MODE ? "Recorded demo" : "Live mode"}</span>
+                  <span className="font-medium">{SHOWCASE_MODE ? "Demo workspace" : "Live mode"}</span>
                   <span className="text-muted-foreground font-normal">
-                    {SHOWCASE_MODE ? "Static fixtures · no live Kafka" : "Connected to operational API"}
+                    {SHOWCASE_MODE ? "Sample data · recorded responses" : "Connected to operational API"}
                   </span>
                 </span>
               </SidebarMenuButton>

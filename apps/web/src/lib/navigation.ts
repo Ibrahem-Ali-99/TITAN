@@ -32,7 +32,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Data Sources",
     icon: Database,
     available: true,
-    summary: "REST submissions, CSV imports, and the synthetic generator.",
+    summary: "REST submissions, CSV imports, and producer channels.",
   },
   {
     href: "/streaming",
@@ -53,7 +53,7 @@ export const NAV_ITEMS: NavItem[] = [
     label: "Warehouse",
     icon: Warehouse,
     available: true,
-    summary: "The active ClickHouse publication and its synthetic commerce metrics.",
+    summary: "The active ClickHouse publication and commerce analytics.",
   },
   {
     href: "/data-quality",

@@ -1,7 +1,23 @@
 # Showcase recording overlay: dedicated bridge subnet to avoid Docker address-pool exhaustion.
+# Disable API reload watcher so recording does not OOM under shared workstation memory pressure.
 networks:
   default:
     driver: bridge
     ipam:
       config:
         - subnet: 10.40.88.0/24
+
+services:
+  api:
+    command:
+      [
+        "python",
+        "-m",
+        "uvicorn",
+        "titan_api.main:create_app",
+        "--factory",
+        "--host",
+        "0.0.0.0",
+        "--port",
+        "8000",
+      ]
