@@ -397,7 +397,7 @@ def _seed_operational_history(api_base: str, env: dict[str, str]) -> None:
         {"quarantine_ids": [quarantine_id], "replacement": replacement_event},
         token=admin,
     )
-    _wait_event(api_base, replacement_event["event_id"], token=_read)
+    _wait_event(api_base, str(replacement_event["event_id"]), token=_read)
 
     # Idempotent replay of an already-persisted REST event
     first_rest_id = str(uuid.uuid5(uuid.NAMESPACE_URL, f"showcase-rest-{token}-0"))
@@ -430,16 +430,20 @@ def _api_post_json(
     )
     try:
         with urllib.request.urlopen(request, timeout=120) as response:
-            body = response.read().decode()
-            return json.loads(body) if body else {}
+            text = response.read().decode()
+            parsed: dict[str, Any] = json.loads(text) if text else {}
+            return parsed
     except urllib.error.HTTPError as exc:
-        body = exc.read().decode()
+        error_text = exc.read().decode()
         if allow_error:
             try:
-                return json.loads(body) if body else {"status": exc.code}
+                failed: dict[str, Any] = (
+                    json.loads(error_text) if error_text else {"status": exc.code}
+                )
+                return failed
             except json.JSONDecodeError:
-                return {"status": exc.code, "detail": body}
-        raise SystemExit(f"POST {path} failed: {exc.code} {body}") from exc
+                return {"status": exc.code, "detail": error_text}
+        raise SystemExit(f"POST {path} failed: {exc.code} {error_text}") from exc
 
 
 def _api_post_csv(
@@ -470,15 +474,20 @@ def _api_post_csv(
     )
     try:
         with urllib.request.urlopen(request, timeout=120) as response:
-            return json.loads(response.read().decode())
+            payload: dict[str, Any] = json.loads(response.read().decode())
+            return payload
     except urllib.error.HTTPError as exc:
-        body = exc.read().decode()
+        error_text = exc.read().decode()
         if allow_error:
             try:
-                return json.loads(body) if body else {"status": exc.code}
+                if error_text:
+                    parsed: dict[str, Any] = json.loads(error_text)
+                else:
+                    parsed = {"status": exc.code}
+                return parsed
             except json.JSONDecodeError:
-                return {"status": exc.code, "detail": body}
-        raise SystemExit(f"CSV import failed: {exc.code} {body}") from exc
+                return {"status": exc.code, "detail": error_text}
+        raise SystemExit(f"CSV import failed: {exc.code} {error_text}") from exc
 
 
 def _wait_import(api_base: str, import_id: str, *, token: str, timeout: float = 120) -> None:
