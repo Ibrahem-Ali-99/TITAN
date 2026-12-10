@@ -47,8 +47,8 @@ def main() -> None:
         key: {"status": entry["status"], "body": _parse_body(entry["body"])}
         for key, entry in responses.items()
     }
-    snapshot_doc = {
-        "manifest": {},  # filled after hashes
+    snapshot_doc: dict[str, Any] = {
+        "manifest": {},
         "responses": dict(sorted(normalized_responses.items())),
     }
     FIXTURES.mkdir(parents=True, exist_ok=True)
@@ -232,7 +232,10 @@ def _verify_ready(api_base: str) -> None:
 
 def _json_get(api_base: str, path: str) -> dict[str, Any]:
     _, entry = _fetch(api_base, "GET", path)
-    return json.loads(entry["body"])
+    body = json.loads(entry["body"])
+    if not isinstance(body, dict):
+        raise SystemExit(f"expected JSON object from {path}, got {type(body).__name__}")
+    return body
 
 
 def _record_responses(

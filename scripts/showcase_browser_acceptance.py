@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlparse
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import ConsoleMessage, Request, sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "apps" / "web" / ".showcase" / "gh-pages"
@@ -50,14 +50,14 @@ def main() -> None:
             console_errors: list[str] = []
             bad_requests: list[str] = []
 
-            def on_console(msg) -> None:
+            def on_console(msg: ConsoleMessage) -> None:
                 if msg.type == "error":
                     console_errors.append(msg.text)
 
             base = urlparse(args.base_url.rstrip("/"))
             allowed_port = base.port or (443 if base.scheme == "https" else 80)
 
-            def on_request(req) -> None:
+            def on_request(req: Request) -> None:
                 parsed = urlparse(req.url)
                 if parsed.hostname in ("localhost", "127.0.0.1") and parsed.port not in (
                     None,
