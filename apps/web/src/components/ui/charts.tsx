@@ -15,34 +15,48 @@ import {
 
 import { formatDuration } from "@/lib/utils";
 
-const grid = "#26394b";
-const axis = "#8ea0b5";
+const grid = "var(--chart-grid, rgba(255,255,255,0.06))";
+const axis = "var(--chart-axis, #94a3b8)";
 const tooltipStyle = {
-  background: "#111d2b",
-  border: "1px solid #26394b",
-  borderRadius: 8,
+  background: "var(--card, #0c0c0f)",
+  border: "1px solid var(--border, rgba(255,255,255,0.08))",
+  borderRadius: 10,
   fontSize: 12,
+  color: "var(--text, #f4f4f5)",
 };
 
 export function ActivityChart({
   points,
+  compact = false,
 }: {
   points: { label: string; persisted: number }[];
+  compact?: boolean;
 }) {
   const peak = points.reduce((max, point) => Math.max(max, point.persisted), 0);
   if (!points.length || peak === 0) {
     return <div className="chart-empty" role="status"><strong>No persisted events in this window</strong><span>The recent-event table remains available below.</span></div>;
   }
+  if (points.length === 1) {
+    const point = points[0];
+    return (
+      <div className="chart-observation" role="img" aria-label="Single persisted event observation">
+        <strong>{point.persisted}</strong>
+        <span>
+          events at {point.label} · single bucket in this window
+        </span>
+      </div>
+    );
+  }
   return (
     <div>
-      <div className="h-52" role="img" aria-label="Persisted events by minute">
+      <div className={compact ? "chart-surface chart-surface--compact" : "chart-surface"} role="img" aria-label="Persisted events by minute">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
             <CartesianGrid stroke={grid} vertical={false} />
             <XAxis dataKey="label" stroke={axis} fontSize={11} tickLine={false} />
             <YAxis stroke={axis} fontSize={11} allowDecimals={false} tickLine={false} width={32} />
             <Tooltip contentStyle={tooltipStyle} />
-            <Bar dataKey="persisted" name="Persisted events" fill="#2dd4bf" radius={[3, 3, 0, 0]} maxBarSize={26} />
+            <Bar dataKey="persisted" name="Persisted events" fill="#3b82f6" radius={[4, 4, 0, 0]} maxBarSize={28} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -57,17 +71,21 @@ export function CurrencyOrdersChart({
   points: { label: string; EUR: number; GBP: number; USD: number }[];
 }) {
   return (
-    <div className="h-64" role="img" aria-label="Accepted order counts by currency over time">
+    <div className="chart-surface chart-surface--tall" role="img" aria-label="Accepted order counts by currency over time">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid stroke={grid} vertical={false} />
           <XAxis dataKey="label" stroke={axis} fontSize={11} tickLine={false} minTickGap={24} />
           <YAxis stroke={axis} fontSize={11} allowDecimals={false} tickLine={false} width={36} />
-          <Tooltip contentStyle={tooltipStyle} />
-          <Legend />
-          <Line type="monotone" dataKey="EUR" stroke="#2dd4bf" strokeWidth={2} dot={false} />
-          <Line type="monotone" dataKey="GBP" stroke="#34d399" strokeWidth={2} dot={false} />
-          <Line type="monotone" dataKey="USD" stroke="#f5b942" strokeWidth={2} dot={false} />
+          <Tooltip
+            contentStyle={tooltipStyle}
+            formatter={(value, name) => [`${value} orders`, `${name} accepted orders`]}
+            labelFormatter={(label) => `Event time · ${label}`}
+          />
+          <Legend formatter={(value) => `${value} · orders`} />
+          <Line type="monotone" dataKey="EUR" name="EUR" stroke="#3b82f6" strokeWidth={2.25} dot={false} />
+          <Line type="monotone" dataKey="GBP" name="GBP" stroke="#34d399" strokeWidth={2.25} dot={false} />
+          <Line type="monotone" dataKey="USD" name="USD" stroke="#fbbf24" strokeWidth={2.25} dot={false} />
         </LineChart>
       </ResponsiveContainer>
     </div>
@@ -80,7 +98,7 @@ export function RevenueChart({
   points: { label: string; orders: number; revenue: string }[];
 }) {
   return (
-    <div className="h-64" role="img" aria-label="Accepted orders over time for the selected currency">
+    <div className="chart-surface chart-surface--tall" role="img" aria-label="Accepted orders over time for the selected currency">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid stroke={grid} vertical={false} />
@@ -106,7 +124,7 @@ export function ProductChart({
   points: { product: string; quantity: number; revenue: string }[];
 }) {
   return (
-    <div className="h-64" role="img" aria-label="Quantity sold by product for the selected currency">
+    <div className="chart-surface chart-surface--tall" role="img" aria-label="Quantity sold by product for the selected currency">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 40 }}>
           <CartesianGrid stroke={grid} vertical={false} />
@@ -128,7 +146,7 @@ export function ProductChart({
 
 export function ProductPerformanceChart({ points }: { points: { product: string; quantity: number; revenue: string }[] }) {
   return (
-    <div className="h-64" role="img" aria-label="Horizontal product performance by quantity sold">
+    <div className="chart-surface chart-surface--tall" role="img" aria-label="Horizontal product performance by quantity sold">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={points} layout="vertical" margin={{ top: 8, right: 18, left: 18, bottom: 8 }}>
           <CartesianGrid stroke={grid} horizontal={false} />
@@ -150,7 +168,7 @@ export function MetricCompareChart({
   candidateName?: string;
 }) {
   return (
-    <div className="h-56" role="img" aria-label="Baseline and candidate error comparison">
+    <div className="chart-surface" role="img" aria-label="Baseline and candidate error comparison">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={rows} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid stroke={grid} vertical={false} />
@@ -172,7 +190,7 @@ export function EvaluationChart({
   points: { date: string; actual: number | null; predicted: number }[];
 }) {
   return (
-    <div className="h-64" role="img" aria-label="One-step evaluation, actual quantity versus predicted quantity">
+    <div className="chart-surface chart-surface--tall" role="img" aria-label="One-step evaluation, actual quantity versus predicted quantity">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid stroke={grid} vertical={false} />
@@ -190,7 +208,7 @@ export function EvaluationChart({
 
 export function RunDurationChart({ points }: { points: { label: string; job_name?: string; run_id?: number; duration_ms: number }[] }) {
   return (
-    <div className="h-56" role="img" aria-label="Observed pipeline run durations in milliseconds">
+    <div className="chart-surface" role="img" aria-label="Observed pipeline run durations in milliseconds">
       <ResponsiveContainer width="100%" height="100%">
         <BarChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
           <CartesianGrid stroke={grid} vertical={false} />

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { CopyId, DataTable, Empty, ErrorState, LoadingState, PageHeader, Panel, ScopeBar, StatusBadge, StatusPill, Td, Th } from "@/components/ui/ops";
+import { formatDatasetLabel, formatPublicationSummary, formatSeverityLabel } from "@/lib/presentation/format";
 import { ApiError, getJson } from "@/lib/api";
 import type { WarehouseStatus } from "@/lib/types";
 import { formatCount, formatUtc } from "@/lib/utils";
@@ -72,17 +73,30 @@ export function QualityDashboard() {
 
   const currentPassed = current?.status === "passed";
   return (
-    <div>
-      <PageHeader title="Data quality" description="Current validation, rule evidence, and audit history" aside={currentPassed ? <StatusPill tone="ok">Current passed</StatusPill> : current ? <StatusPill tone="bad">Current failed</StatusPill> : <StatusPill tone="warn">No evidence</StatusPill>} />
-      <section className="quality-hero card" aria-label="Current quality summary">
-        <div className="quality-score"><span>Current publication</span><b>{currentPassed ? "PASS" : current ? "FAIL" : "—"}</b><small>{current?.finished_at ? formatUtc(current.finished_at) : "No current validation"}</small><em>{current ? "Latest validation" : "Serving publication evidence"}</em></div>
-        <div className="quality-breakdown"><div><span>Failed checks</span><b>{formatCount(current?.failure_count ?? null)}</b><small>current run</small></div><div><span>Current findings</span><b>{formatCount(currentFailedFindings.length)}</b><small>active evidence</small></div><div><span>Blocking rules</span><b>{formatCount(currentBlockingFindings.length)}</b><small>current policy</small></div><div><span>Historical failures</span><b>{formatCount(historicalFailures)}</b><small>prior runs</small></div></div>
-      </section>
+    <div className="quality-page">
+      <PageHeader breadcrumb="Data Quality" title="Data quality" description="Blocking gates, reconciled evidence, and explainable failures" aside={currentPassed ? <StatusPill tone="ok">Current passed</StatusPill> : current ? <StatusPill tone="bad">Current failed</StatusPill> : <StatusPill tone="warn">No evidence</StatusPill>} />
       {error ? <ScopeBar>The latest refresh failed. Figures below are the previous response. {error}</ScopeBar> : null}
-
-      <Panel title="Validation checks" detail={`Current run · ${inspectedRun ? `run ${inspectedRun.run_id.slice(0, 8)}` : "latest available"}`} action={<StatusPill tone="info">{inspectedFindings.length} rows</StatusPill>}>
+      <div className="quality-console">
+        <aside className={`quality-gate-card ${currentPassed ? "pass" : current ? "fail" : ""}`} aria-label="Current quality gate">
+          <span className="gate-label">Current gate</span>
+          <div className="gate-verdict">{currentPassed ? "PASS" : current ? "FAIL" : "—"}</div>
+          <p className="text-sm text-[var(--secondary)]">{current?.finished_at ? formatUtc(current.finished_at) : "No validation timestamp"}</p>
+          <dl className="event-inspector-meta mt-4">
+            <div><dt>Failed checks</dt><dd>{formatCount(current?.failure_count ?? null)}</dd></div>
+            <div><dt>Findings</dt><dd>{formatCount(currentFailedFindings.length)}</dd></div>
+            <div><dt>Blocking</dt><dd>{formatCount(currentBlockingFindings.length)}</dd></div>
+            <div><dt>Prior failures</dt><dd>{formatCount(historicalFailures)}</dd></div>
+          </dl>
+          {warehouse?.warehouse_publication_id ? (
+            <p className="text-xs text-[var(--muted)] mt-3">
+              {formatPublicationSummary(warehouse.warehouse_publication_id, { recordedAt: warehouse.published_at, kind: "warehouse" })}
+            </p>
+          ) : null}
+        </aside>
+        <div>
+      <Panel title="Validation checks" detail={inspectedRun ? `Current gate run · ${formatUtc(inspectedRun.finished_at) ?? "in progress"}` : "Latest available run"} action={<StatusPill tone="info">{inspectedFindings.length} rows</StatusPill>}>
         <div className="quality-filters"><label htmlFor="quality-search">Search current checks</label><input id="quality-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rule, dataset, ID, or evidence" /></div>
-        {inspectedFindings.length ? <DataTable className="quality-checks-table" label="Structured quality checks"><thead><tr><Th>Check</Th><Th>Dataset</Th><Th>Result</Th><Th>Severity</Th><Th>Evidence summary</Th><Th>Details</Th></tr></thead><tbody>{inspectedFindings.map((finding) => <tr key={finding.id}><Td><b>{humanizeRule(finding.check_id)}</b><div className="quality-rule-meta">{humanizeType(finding.check_type)}</div></Td><Td>{finding.dataset}</Td><Td><StatusBadge tone={finding.passed ? "ok" : "bad"}>{finding.passed ? "Passed" : "Failed"}</StatusBadge>{finding.blocks_publication ? <div className="quality-blocking">Blocks publication</div> : null}</Td><Td>{finding.severity}</Td><Td><span className="evidence-summary" title={`${formatEvidence(finding.observed)} · ${formatEvidence(finding.expected)}`}>{summarizeFinding(finding)}</span></Td><Td><details className="quality-evidence"><summary>Details</summary><div><p>{finding.detail || "No explanation recorded."}</p><p>Rule ID: <code>{finding.check_id}</code></p><p>Business ID: <code>{finding.business_id ?? "—"}</code></p><p>Observed: <code>{formatEvidence(finding.observed)}</code></p><p>Expected: <code>{formatEvidence(finding.expected)}</code></p></div></details></Td></tr>)}</tbody></DataTable> : <Empty>{query ? "No quality evidence matches this search." : "No structured quality findings are available for the current run."}</Empty>}
+        {inspectedFindings.length ? <DataTable className="quality-checks-table" label="Structured quality checks"><thead><tr><Th>Check</Th><Th>Dataset</Th><Th>Result</Th><Th>Severity</Th><Th>Evidence summary</Th><Th>Details</Th></tr></thead><tbody>{inspectedFindings.map((finding) => <tr key={finding.id}><Td><b>{humanizeRule(finding.check_id)}</b><div className="quality-rule-meta">{humanizeType(finding.check_type)}</div></Td><Td><span className="quality-dataset-label">{formatDatasetLabel(finding.dataset)}</span></Td><Td><StatusBadge tone={finding.passed ? "ok" : "bad"}>{finding.passed ? "Passed" : "Failed"}</StatusBadge>{finding.blocks_publication ? <div className="quality-blocking">Blocks publication</div> : null}</Td><Td><span className="quality-severity">{formatSeverityLabel(finding.severity)}</span></Td><Td><span className="evidence-summary" title={`${formatEvidence(finding.observed)} · ${formatEvidence(finding.expected)}`}>{summarizeFinding(finding)}</span></Td><Td><details className="quality-evidence"><summary>Details</summary><div><p>{finding.detail || "No explanation recorded."}</p><p>Rule ID: <code>{finding.check_id}</code></p><p>Dataset ID: <code>{finding.dataset}</code></p><p>Business ID: <code>{finding.business_id ?? "—"}</code></p><p>Observed: <code>{formatEvidence(finding.observed)}</code></p><p>Expected: <code>{formatEvidence(finding.expected)}</code></p></div></details></Td></tr>)}</tbody></DataTable> : <Empty>{query ? "No quality evidence matches this search." : "No structured quality findings are available for the current run."}</Empty>}
       </Panel>
 
       <div className="two-col mt-4">
@@ -105,9 +119,11 @@ export function QualityDashboard() {
       <ScopeBar>Historical failures are context, not active incidents. Blocking state follows current API evidence.</ScopeBar>
 
       <Panel title="Execution history" detail="Recorded quality runs and publication state">
-        {runs.length ? <DataTable label="Quality execution history"><thead><tr><Th>Finished UTC</Th><Th>Status</Th><Th>Failures</Th><Th>Injection</Th><Th>Publication</Th><Th>Open</Th></tr></thead><tbody>{runs.map((run) => { const serving = warehouse?.warehouse_publication_id === run.warehouse_publication_id; return <tr key={run.run_id}><Td className="font-mono text-xs">{formatUtc(run.finished_at)}</Td><Td><StatusBadge tone={run.status === "passed" ? "ok" : "bad"}>{run.status}</StatusBadge>{serving ? <span className="ml-2 text-xs text-[var(--accent)]">serving</span> : null}</Td><Td>{run.failure_count}</Td><Td>{run.injected ?? "—"}</Td><Td className="font-mono text-xs">{run.warehouse_publication_id.slice(0, 8)}</Td><Td><button type="button" className="text-xs text-[var(--accent)]" onClick={() => setOpenRun(openRun === run.run_id ? null : run.run_id)}>{openRun === run.run_id ? "Hide" : "Details"}</button></Td></tr>; })}</tbody></DataTable> : <Empty>No quality run has been recorded.</Empty>}
+        {runs.length ? <DataTable label="Quality execution history"><thead><tr><Th>Finished UTC</Th><Th>Status</Th><Th>Failures</Th><Th>Injection</Th><Th>Publication</Th><Th>Open</Th></tr></thead><tbody>{runs.map((run) => { const serving = warehouse?.warehouse_publication_id === run.warehouse_publication_id; return <tr key={run.run_id}><Td className="font-mono text-xs">{formatUtc(run.finished_at)}</Td><Td><StatusBadge tone={run.status === "passed" ? "ok" : "bad"}>{run.status}</StatusBadge>{serving ? <span className="ml-2 text-xs text-[var(--accent)]">serving</span> : null}</Td><Td>{run.failure_count}</Td><Td>{run.injected ?? "—"}</Td><Td className="font-mono text-xs" title={run.warehouse_publication_id}>{run.warehouse_publication_id.slice(0, 10)}…</Td><Td><button type="button" className="text-xs text-[var(--accent)]" onClick={() => setOpenRun(openRun === run.run_id ? null : run.run_id)}>{openRun === run.run_id ? "Hide" : "Details"}</button></Td></tr>; })}</tbody></DataTable> : <Empty>No quality run has been recorded.</Empty>}
         {openRun ? <div className="selected-run"><p>Run <CopyId value={openRun} /></p><p>Silver publication {runs.find((run) => run.run_id === openRun)?.silver_publication_id ?? "—"}</p></div> : null}
       </Panel>
+        </div>
+      </div>
     </div>
   );
 }

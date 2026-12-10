@@ -18,13 +18,19 @@ const groups = [
 
 const THEME_STORAGE_KEY = "titan-theme";
 
+function normalizePath(path: string): string {
+  if (!path || path === "/") return "/";
+  const trimmed = path.replace(/\/$/, "");
+  return trimmed || "/";
+}
+
 function Mark() {
   return <span className="logo" aria-hidden><i /><i /><i /></span>;
 }
 
 function NavLink({ item, onNavigate }: { item: NavItem; onNavigate: () => void }) {
   const pathname = usePathname();
-  const active = pathname === item.href;
+  const active = normalizePath(pathname) === normalizePath(item.href);
   const Icon = item.icon;
   return (
     <Link
@@ -67,7 +73,8 @@ export function Shell({ children }: { children: ReactNode }) {
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   }, [light, themeReady]);
 
-  const current = NAV_ITEMS.find((item) => item.href === pathname) ?? NAV_ITEMS[0];
+  const path = normalizePath(pathname);
+  const current = NAV_ITEMS.find((item) => normalizePath(item.href) === path) ?? NAV_ITEMS[0];
   const title = current.label === "ML & Predictions" ? "Machine Learning" : current.label;
   const matches = useMemo(
     () => NAV_ITEMS.filter((item) => `${item.label} ${item.summary}`.toLowerCase().includes(query.trim().toLowerCase())),
@@ -101,7 +108,7 @@ export function Shell({ children }: { children: ReactNode }) {
           <div className="header-title"><button className="mobile-menu" aria-label="Open navigation" onClick={() => setMobileOpen(true)}><Menu className="icon" /></button><span>TITAN /</span><b>{title}</b></div>
           <div className="header-actions">
             <div className="search-shell">
-              <label className="global-search"><Search className="icon" aria-hidden /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search TITAN" aria-label="Search screens" /><kbd>⌘ K</kbd></label>
+              <label className="global-search search-field"><Search className="icon" aria-hidden /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search TITAN" aria-label="Search screens" /><kbd>⌘ K</kbd></label>
               {query ? <div className="search-results">{matches.length ? matches.map((item) => <NavLink item={item} onNavigate={() => setQuery("")} key={item.href} />) : <span>No matching screens</span>}</div> : null}
             </div>
             <label className="time-range-control" title="Applies to observed activity charts only; snapshot metrics remain current"><span>Charts</span><select aria-label="Chart time range (observed activity charts only)" defaultValue="12h"><option>1h</option><option>12h</option><option>24h</option><option>7d</option><option>30d</option></select></label>

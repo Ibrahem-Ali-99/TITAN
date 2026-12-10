@@ -1,0 +1,14 @@
+[
+  {
+    "route": "/",
+    "violations": []
+  },
+  {
+    "route": "/streaming/",
+    "violations": []
+  },
+  {
+    "route": "/evidence/",
+    "violations": []
+  }
+]

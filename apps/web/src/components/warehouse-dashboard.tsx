@@ -21,6 +21,7 @@ import {
   Td,
   Th,
 } from "@/components/ui/ops";
+import { formatPublicationSummary, formatShortId } from "@/lib/presentation/format";
 import { ApiError, getJson } from "@/lib/api";
 import { refreshIntervalMs } from "@/lib/showcase";
 import type { ProductsResponse, RevenueResponse, WarehouseStatus } from "@/lib/types";
@@ -113,43 +114,52 @@ export function WarehouseDashboard() {
     })) ?? [];
 
   return (
-    <div>
+    <div className="warehouse-workspace">
       <PageHeader
+        breadcrumb="Warehouse"
         title="Warehouse analytics"
-        description="Published ClickHouse reporting"
+        description="Currency-separated ClickHouse serving — publication-bound, never blended across FX"
         aside={<StatusPill tone={status.ready ? "ok" : "bad"}>{status.ready ? "Validated" : "Not ready"}</StatusPill>}
       />
       {error ? <Notice>The latest refresh failed. {error}</Notice> : null}
       {!status.ready ? (
-        <section className="rounded-xl border border-[var(--line)] bg-[var(--surface)] p-4 text-sm text-zinc-300">
+        <section className="warehouse-empty card p-4 text-sm text-[var(--secondary)]">
           <SectionTitle title="No serving snapshot" />
           <p>{status.reason ?? "The warehouse is not ready."}</p>
-          <p className="mt-2 text-xs text-zinc-400">Staging rows are not shown as current.</p>
+          <p className="mt-2 text-xs text-[var(--muted)]">Staging rows are not shown as current.</p>
         </section>
       ) : (
         <>
-          <section className="metric-strip warehouse-strip card" aria-label="Warehouse metrics" tabIndex={0}>
-            <div><span>Orders</span><b>{formatCount(status.order_count)}</b><small>accepted</small></div><div><span>Items</span><b>{formatCount(status.item_count)}</b><small>order lines</small></div><div><span>Payments</span><b>{formatCount(status.payment_count)}</b><small>accepted</small></div><div><span>Inventory</span><b>{formatCount(status.inventory_count)}</b><small>events</small></div>{CURRENCIES.map((code) => <div key={code}><span>{code} revenue</span><b>{formatMoney(status.accepted_revenue[code], code)}</b><small>currency separated</small></div>)}
+          <section className="warehouse-controls card" aria-label="Warehouse controls">
+            <div className="warehouse-publication-block">
+              <span className="warehouse-controls-label">Active publication</span>
+              <p className="warehouse-controls-value">
+                {formatPublicationSummary(status.warehouse_publication_id, {
+                  recordedAt: status.published_at,
+                  kind: "warehouse",
+                })}
+              </p>
+            </div>
+            <div className="warehouse-toolbar-segments">
+              <Segmented label="Time grain" value={grain} onChange={setGrain} options={[{ id: "day", label: "Day" }, { id: "hour", label: "Hour" }]} />
+              <Segmented label="Currency" value={currency} onChange={setCurrency} options={CURRENCIES.map((code) => ({ id: code, label: code }))} />
+            </div>
           </section>
-          <div className="two-col warehouse-charts">
+          <section className="overview-ops" aria-label="Warehouse snapshot metrics">
+            <article><span>Orders</span><b>{formatCount(status.order_count)}</b><small>accepted</small></article>
+            <article><span>Items</span><b>{formatCount(status.item_count)}</b><small>lines</small></article>
+            <article><span>Payments</span><b>{formatCount(status.payment_count)}</b><small>accepted</small></article>
+            <article><span>Freshness</span><b>{formatAge(status.freshness_seconds)}</b><small>published snapshot</small></article>
+          </section>
+          <div className="warehouse-chart-stack">
             <Panel
               title="Order activity by event time"
               detail="Observed event-time buckets · UTC · missing intervals are not interpolated."
-              action={
-                <Segmented
-                  label="Time grain"
-                  value={grain}
-                  onChange={setGrain}
-                  options={[
-                    { id: "day", label: "Day" },
-                    { id: "hour", label: "Hour" },
-                  ]}
-                />
-              }
+              action={<StatusPill tone="info">{grain === "day" ? "Daily buckets" : "Hourly buckets"}</StatusPill>}
             >
               {points.length === 0 ? <Empty>No order rows for this grain.</Empty> : <CurrencyOrdersChart points={points} />}
             </Panel>
-            <Panel title="Product performance" detail="Horizontal quantity view · selected currency only" action={<Segmented label="Currency" value={currency} onChange={setCurrency} options={CURRENCIES.map((code) => ({ id: code, label: code }))} />}>
+            <Panel title="Product performance" detail={`Quantity and revenue · ${currency} only`} action={<StatusPill tone="info">{productPoints.length} products</StatusPill>}>
               {productPoints.length === 0 ? <Empty>No product lines for this currency.</Empty> : <ProductPerformanceChart points={productPoints} />}
             </Panel>
           </div>
@@ -163,7 +173,7 @@ export function WarehouseDashboard() {
           </div>
           <div className="two-col mt-4">
             <Panel title="Publication history" detail="Recorded warehouse loads; the active publication remains explicit">
-              {status.recent_loads.length ? <DataTable label="Warehouse publication history"><thead><tr><Th>Finished UTC</Th><Th>Status</Th><Th>Orders</Th><Th>Publication</Th></tr></thead><tbody>{status.recent_loads.slice(0, 8).map((load) => <tr key={load.load_id}><Td className="font-mono text-xs">{formatUtc(load.finished_at ?? load.started_at)}</Td><Td><StatusBadge tone={load.status === "succeeded" || load.status === "published" ? "ok" : load.status === "failed" ? "bad" : "neutral"}>{load.status}</StatusBadge></Td><Td>{formatCount(load.order_count)}</Td><Td className="font-mono text-xs">{load.warehouse_publication_id.slice(0, 8)}</Td></tr>)}</tbody></DataTable> : <Empty>No warehouse loads are recorded.</Empty>}
+              {status.recent_loads.length ? <DataTable label="Warehouse publication history"><thead><tr><Th>Finished UTC</Th><Th>Status</Th><Th>Orders</Th><Th>Publication</Th></tr></thead><tbody>{status.recent_loads.slice(0, 8).map((load) => <tr key={load.load_id}><Td className="font-mono text-xs">{formatUtc(load.finished_at ?? load.started_at)}</Td><Td><StatusBadge tone={load.status === "succeeded" || load.status === "published" ? "ok" : load.status === "failed" ? "bad" : "neutral"}>{load.status}</StatusBadge></Td><Td>{formatCount(load.order_count)}</Td><Td className="font-mono text-xs" title={load.warehouse_publication_id}>{formatShortId(load.warehouse_publication_id, 12)}</Td></tr>)}</tbody></DataTable> : <Empty>No warehouse loads are recorded.</Empty>}
             </Panel>
             <Panel title="Publication lineage" detail="Copyable identifiers from the current response">
               <div className="lineage-flow"><div className="lineage-node"><span>01</span><b>Silver</b><small><CopyId value={status.silver_publication_id} /></small></div><i className="lineage-connector" aria-hidden>→</i><div className="lineage-node"><span>02</span><b>Warehouse</b><small><CopyId value={status.warehouse_publication_id} /></small></div><i className="lineage-connector" aria-hidden>→</i><div className="lineage-node"><span>03</span><b>ClickHouse</b><small><CopyId value={status.clickhouse_publication_id} /></small></div></div>

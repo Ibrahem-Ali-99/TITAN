@@ -1,0 +1,92 @@
+[
+  {
+    "theme": "dark",
+    "route": "/",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "route": "/streaming/",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "route": "/data-sources/",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "route": "/pipelines/",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "route": "/warehouse/",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "route": "/data-quality/",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "route": "/ml/",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "route": "/monitoring/",
+    "violations": []
+  },
+  {
+    "theme": "dark",
+    "route": "/evidence/",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "route": "/",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "route": "/streaming/",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "route": "/data-sources/",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "route": "/pipelines/",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "route": "/warehouse/",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "route": "/data-quality/",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "route": "/ml/",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "route": "/monitoring/",
+    "violations": []
+  },
+  {
+    "theme": "light",
+    "route": "/evidence/",
+    "violations": []
+  }
+]

@@ -2,6 +2,8 @@
 
 import { FormEvent, useEffect, useState } from "react";
 
+import "@/components/pages/overview/overview-page.css";
+
 import { Button } from "@/components/ui/button";
 import { DataTable, Empty, ErrorState, LoadingState, MetaList, Notice, PageHeader, Panel, StatusBadge, StatusPill, Td, Th } from "@/components/ui/ops";
 import { API_BASE_URL, ApiError, getJson, postShowcaseSimulated } from "@/lib/api";
@@ -98,17 +100,52 @@ export function DataSourcesDashboard() {
   if (error && !submissions) return <ErrorState title="Data sources unavailable" detail={error} />;
 
   return (
-    <div>
-      <PageHeader title="Data sources" description="Unified event entry points with observable submission state" aside={<StatusPill tone="info">3 sources</StatusPill>} />
+    <div className="sources-page">
+      <PageHeader breadcrumb="Data Sources" title="Data sources" description="Operational ingestion hub — REST, CSV, and synthetic producers with auditable outcomes" aside={<StatusPill tone="info">3 channels</StatusPill>} />
       {error && submissions ? <Notice>The latest refresh failed. Figures below are the previous response. {error}</Notice> : null}
+      <section className="overview-page__kpis" aria-labelledby="sources-kpis-title">
+        <h2 className="overview-page__section-title" id="sources-kpis-title">
+          Channel throughput
+        </h2>
+        <ul className="overview-page__kpi-list">
+          <li>
+            <article>
+              <span>REST acknowledgements</span>
+              <b>{formatCount(stats?.rest_events_published)}</b>
+              <small>Broker acks recorded</small>
+            </article>
+          </li>
+          <li>
+            <article>
+              <span>CSV imports</span>
+              <b>{formatCount(imports?.items.length ?? 0)}</b>
+              <small>Bounded uploads in history</small>
+            </article>
+          </li>
+          <li>
+            <article>
+              <span>Persisted events</span>
+              <b>{formatCount(stats?.persisted_events)}</b>
+              <small>Durable commerce evidence</small>
+            </article>
+          </li>
+        </ul>
+      </section>
       <section className="source-cards" aria-label="Ingestion sources">
-        <article className="source-card card"><div className="source-icon">↗</div><div><h3>REST API</h3><span>JSON event ingestion</span><div className="source-metric"><b>{formatCount(stats?.rest_events_published)}</b><span>broker acknowledgements</span></div></div><StatusPill tone="ok">available</StatusPill></article>
-        <article className="source-card card"><div className="source-icon">▤</div><div><h3>CSV imports</h3><span>Validated bounded upload</span><div className="source-metric"><b>{imports?.items.length ?? 0}</b><span>recorded imports</span></div></div><StatusPill tone="info">500 rows · 1 MiB</StatusPill></article>
-        <article className="source-card card"><div className="source-icon">✦</div><div><h3>Synthetic producer</h3><span>Reproducible commerce events</span><div className="source-metric"><b>{formatCount(stats?.persisted_events)}</b><span>persisted records observed</span></div></div><StatusPill tone="info">CLI profile</StatusPill></article>
+        <article className="source-card card"><div className="source-icon">↗</div><div><h2 className="source-card-title">REST API</h2><span>JSON event ingestion</span><div className="source-metric"><b>{formatCount(stats?.rest_events_published)}</b><span>broker acknowledgements</span></div></div><StatusPill tone="ok">available</StatusPill></article>
+        <article className="source-card card"><div className="source-icon">▤</div><div><h2 className="source-card-title">CSV imports</h2><span>Validated bounded upload</span><div className="source-metric"><b>{imports?.items.length ?? 0}</b><span>recorded imports</span></div></div><StatusPill tone="info">500 rows · 1 MiB</StatusPill></article>
+        <article className="source-card card"><div className="source-icon">✦</div><div><h2 className="source-card-title">Synthetic producer</h2><span>Reproducible commerce events</span><div className="source-metric"><b>{formatCount(stats?.persisted_events)}</b><span>persisted records observed</span></div></div><StatusPill tone="info">CLI profile</StatusPill></article>
       </section>
       <div className="source-note" role="note"><b>Trust boundary</b><span>Kafka acknowledgement is not PostgreSQL persistence. CSV upload and resume are protected API actions.</span></div>
-      <div className="tabs source-tabs" role="tablist" aria-label="Data source tools">{(["CSV upload", "REST ingestion", "Import history"] as SourceTab[]).map((item) => <button key={item} type="button" role="tab" aria-selected={tab === item} className={tab === item ? "active" : ""} onClick={() => setTab(item)}>{item}</button>)}</div>
-
+      <div className="sources-workspace">
+        <nav className="sources-rail" aria-label="Data source tools">
+          {(["CSV upload", "REST ingestion", "Import history"] as SourceTab[]).map((item) => (
+            <button key={item} type="button" aria-current={tab === item ? "page" : undefined} onClick={() => setTab(item)}>
+              {item}
+            </button>
+          ))}
+        </nav>
+        <div className="sources-panel">
       {tab === "CSV upload" ? <div className="upload-layout">
         <Panel title="Upload a CSV" detail="The API validates rows before publication">
           <form onSubmit={onSubmit} className="p-4">
@@ -127,6 +164,8 @@ export function DataSourcesDashboard() {
       {tab === "REST ingestion" ? <div className="two-col"><Panel title="REST ingestion" detail="The live API contract is the source of truth"><div className="p-4"><pre className="json-preview">POST /api/v1/ingestion/events{"\n"}Content-Type: application/json{"\n\n"}{"{ event_type, occurred_at, payload }"}</pre><p className="mt-4 text-sm text-[var(--secondary)]">Broker acknowledgement is recorded in submissions. Authentication and role policy are enforced by the API.</p></div></Panel><Panel title="Submission lifecycle"><MetaList rows={[{ label: "Accepted", value: "Acknowledged by Kafka" }, { label: "Persistence", value: "Asynchronous consumer" }, { label: "Rejected payload", value: "Retained with detail" }, { label: "Administrative actions", value: "Protected route" }]} /></Panel></div> : null}
 
       {tab === "Import history" ? <div className="space-y-4"><Panel title="Recent submissions" detail="REST events acknowledged by the broker">{submissions?.items.length ? <SubmissionTable submissions={submissions} /> : <Empty>No REST submissions have been recorded.</Empty>}</Panel><Panel title="CSV imports" detail="Errors and resume actions are shown from the live import records"><div role="status">{resumeMessage ? <p className="mb-3 text-xs text-amber-100">{resumeMessage}</p> : null}</div>{imports?.items.length ? <ImportTable imports={imports} openImport={openImport} showErrors={showErrors} resume={resume} /> : <Empty>No CSV imports have been recorded.</Empty>}{openImport ? <ImportErrors error={importError} rows={importErrors} /> : null}</Panel></div> : null}
+        </div>
+      </div>
     </div>
   );
 }
