@@ -93,6 +93,8 @@ src = [
 select = ["E", "F", "I", "UP", "B", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
+"scripts/showcase_visual_gates.py" = ["E501"]
+"scripts/capture_showcase_all.py" = ["E501"]
 "apps/api/src/titan_api/main.py" = ["B008"]
 "apps/api/src/titan_api/routes.py" = ["B008"]
 # The Spark image runs CPython 3.10, which has no datetime.UTC.

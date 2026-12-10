@@ -1,8 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import type { ReactNode } from "react";
-
 import { formatPublicationSummary } from "@/lib/presentation/format";
 import type { ArchNode } from "@/components/showcase/architecture-map";
 

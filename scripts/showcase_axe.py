@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
-import sys
 import time
 from pathlib import Path
 
@@ -107,7 +106,10 @@ def main() -> int:
     print(f"Wrote {out_path} · {total} violation groups across {len(routes)} routes")
     for item in findings:
         for violation in item["violations"]:
-            print(f"- {item['route']} [{violation.get('impact')}] {violation.get('id')}: {violation.get('help')}")
+            impact = violation.get("impact")
+            violation_id = violation.get("id")
+            help_text = violation.get("help")
+            print(f"- {item['route']} [{impact}] {violation_id}: {help_text}")
     return 1 if total else 0
 
 

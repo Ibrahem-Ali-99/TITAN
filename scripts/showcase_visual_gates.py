@@ -13,7 +13,17 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "apps" / "web" / ".showcase" / "gh-pages"
-ROUTES = ["/", "/streaming/", "/data-sources/", "/pipelines/", "/warehouse/", "/data-quality/", "/ml/", "/monitoring/", "/evidence/"]
+ROUTES = [
+    "/",
+    "/streaming/",
+    "/data-sources/",
+    "/pipelines/",
+    "/warehouse/",
+    "/data-quality/",
+    "/ml/",
+    "/monitoring/",
+    "/evidence/",
+]
 
 
 def main() -> None:
@@ -66,7 +76,9 @@ def main() -> None:
                     failures.append(f"{route}: horizontal viewport overflow")
                 if report["blankCharts"] > 0:
                     failures.append(f"{route}: {report['blankCharts']} blank chart container(s)")
-                if "Live data connected" in page.inner_text("body") and "Public showcase" in page.inner_text("body"):
+                body_text = page.inner_text("body")
+                live_copy = "Live data connected" in body_text and "Public showcase" in body_text
+                if live_copy:
                     failures.append(f"{route}: misleading live-data copy in showcase mode")
             browser.close()
         if failures:

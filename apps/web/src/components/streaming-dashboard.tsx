@@ -48,7 +48,6 @@ export function StreamingDashboard() {
   const [eventType, setEventType] = useState("all");
   const [page, setPage] = useState(1);
   const [selectedEvent, setSelectedEvent] = useState<RecentEvent | null>(null);
-  const [selectedEnvelope, setSelectedEnvelope] = useState<Record<string, unknown> | null>(null);
   const [replayRows, setReplayRows] = useState<ReplayEvent[]>([]);
   const [replayIndex, setReplayIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
@@ -140,16 +139,17 @@ export function StreamingDashboard() {
   const currentPage = Math.min(page, pageCount);
   const pagedEvents = visibleEvents.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-  const leadEventId = pagedEvents[0]?.event_id ?? null;
-  useEffect(() => {
-    if (!leadEventId) return;
-    if (selectedEvent && pagedEvents.some((item) => item.event_id === selectedEvent.event_id)) return;
-    const item = pagedEvents[0];
-    if (!item) return;
-    setSelectedEvent(item);
-    const row = replayRows.find((candidate) => candidate.event_id === item.event_id);
-    setSelectedEnvelope(row?.envelope ?? null);
-  }, [leadEventId, currentPage, selectedEvent, replayRows, pagedEvents]);
+  const inspectedEvent = useMemo(() => {
+    if (selectedEvent && pagedEvents.some((item) => item.event_id === selectedEvent.event_id)) {
+      return selectedEvent;
+    }
+    return pagedEvents[0] ?? null;
+  }, [pagedEvents, selectedEvent]);
+  const inspectedEnvelope = useMemo(() => {
+    if (!inspectedEvent) return null;
+    const row = replayRows.find((candidate) => candidate.event_id === inspectedEvent.event_id);
+    return (row?.envelope ?? null) as Record<string, unknown> | null;
+  }, [inspectedEvent, replayRows]);
 
   if (loading) return <LoadingState label="Loading live stream outcomes…" />;
   if (!stats || !events || !quarantine || !replays) return <ErrorState title="Streaming unavailable" detail={error} />;
@@ -300,11 +300,9 @@ export function StreamingDashboard() {
                   </thead>
                   <tbody>
                     {pagedEvents.map((item) => {
-                      const selected = selectedEvent?.event_id === item.event_id;
+                      const selected = inspectedEvent?.event_id === item.event_id;
                       const inspect = () => {
                         setSelectedEvent(item);
-                        const row = replayRows.find((candidate) => candidate.event_id === item.event_id);
-                        setSelectedEnvelope(row?.envelope ?? null);
                       };
                       return (
                         <tr
@@ -381,7 +379,7 @@ export function StreamingDashboard() {
               <Empty>No persisted events match this filter.</Empty>
             )}
           </div>
-          <EventInspector event={selectedEvent} envelope={selectedEnvelope} onClose={() => { setSelectedEvent(null); setSelectedEnvelope(null); }} />
+          <EventInspector event={inspectedEvent} envelope={inspectedEnvelope} onClose={() => setSelectedEvent(null)} />
         </div>
       </section>
 
