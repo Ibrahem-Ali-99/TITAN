@@ -242,7 +242,9 @@ Longer notes: [docs/audits/final-engineering-audit.md](docs/audits/final-enginee
 
 ## Public showcase (GitHub Pages)
 
-The static operations console showcase is documented in [docs/SHOWCASE.md](docs/SHOWCASE.md). It reuses the production Next.js dashboards over recorded fixtures (forecasting profile, seed `61226`) and adds an Engineering Evidence route. Build with `npm run build:showcase` in `apps/web`. Publishing uses the manual `showcase-pages` workflow; the expected URL is `https://ibrahem-ali-99.github.io/TITAN/`.
+The static operations console showcase is documented in [docs/SHOWCASE.md](docs/SHOWCASE.md). It reuses the production Next.js dashboards over recorded fixtures (forecasting profile, seed `61226`) and adds an Engineering Evidence route. Build with `npm run build:showcase` in `apps/web`; publish with the manual `showcase-pages` workflow after enabling GitHub Pages (Actions source).
+
+**Live showcase (verified):** [https://ibrahem-ali-99.github.io/TITAN/](https://ibrahem-ali-99.github.io/TITAN/)
 
 ## Documentation
 

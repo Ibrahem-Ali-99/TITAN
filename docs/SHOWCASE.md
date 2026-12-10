@@ -62,10 +62,10 @@ Open `http://127.0.0.1:4173/TITAN/`. Browser acceptance: `uv run python scripts/
 
 ## Publish (manual)
 
-1. Repository Settings → Pages → Source: GitHub Actions.
-2. Run workflow **showcase-pages** from the Actions tab.
+1. Enable Pages once: Settings → Pages → **Build and deployment** → Source: **GitHub Actions** (or `gh api repos/OWNER/REPO/pages -X POST -f build_type=workflow`).
+2. Run workflow **showcase-pages** from the Actions tab (uploads flat `apps/web/.showcase/out`).
 
-URL: `https://ibrahem-ali-99.github.io/TITAN/`
+**Live URL:** [https://ibrahem-ali-99.github.io/TITAN/](https://ibrahem-ali-99.github.io/TITAN/)
 
 ## Benchmark honesty
 
