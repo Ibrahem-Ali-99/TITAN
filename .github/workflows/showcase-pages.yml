@@ -32,7 +32,7 @@ jobs:
         run: npm run build:showcase
         env:
           SHOWCASE_BASE_PATH: /${{ github.event.repository.name }}
-      - uses: astral-sh/setup-uv@1971c14cd5ee7366d3651b29c2f35cddc9266ffa # v7
+      - uses: astral-sh/setup-uv@94527f2e458b27549849d47d273a16bec83a01e9 # v7
       - name: Secret scan (fixtures and tracked sources)
         run: uv run python scripts/scan_secrets.py
         working-directory: ${{ github.workspace }}
