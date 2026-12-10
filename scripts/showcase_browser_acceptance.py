@@ -79,7 +79,9 @@ def main() -> None:
                 page.wait_for_timeout(1500)
                 assert response and response.ok, f"{url} failed"
                 assert not page.locator("text=showcase fixture missing").count()
-                assert page.locator("text=Public showcase").count() >= 1
+                assert page.get_by_role("navigation", name="Platform").count() >= 1
+                assert page.get_by_role("heading", level=1).count() >= 1
+                assert page.locator("text=Recorded demo").count() >= 1
                 if not args.no_screenshots:
                     slug = route.strip("/").replace("/", "-") or "overview"
                     page.screenshot(path=str(shot_dir / f"{slug}-desktop.png"), full_page=True)
