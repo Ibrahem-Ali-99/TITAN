@@ -2,14 +2,41 @@
 
 import { useEffect, useMemo, useState } from "react";
 
+import "@/components/pages/streaming/streaming-page.css";
+
 import { ActivityChart } from "@/components/ui/charts";
-import { DataTable, Empty, ErrorState, LoadingState, MetaList, Notice, PageHeader, Panel, ScopeBar, StatusBadge, StatusPill, Td, TechnicalDetails, Th } from "@/components/ui/ops";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  DataTable,
+  Empty,
+  ErrorState,
+  LoadingState,
+  MetaList,
+  Notice,
+  PageHeader,
+  ScopeBar,
+  StatusBadge,
+  StatusPill,
+  Td,
+  TechnicalDetails,
+  Th,
+} from "@/components/ui/ops";
+import { EventInspector } from "@/components/showcase/event-inspector";
+import { PlaybackToolbar } from "@/components/streaming/playback-toolbar";
 import { ApiError, getJson } from "@/lib/api";
 import { SHOWCASE_MODE, refreshIntervalMs } from "@/lib/showcase";
 import { loadReplayEvents, toRecentEvent, type ReplayEvent } from "@/lib/showcase-streaming";
+import {
+  formatDisposition,
+  formatEventType,
+  formatShortId,
+  formatStreamTopic,
+} from "@/lib/presentation/format";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { distributionBarWidth } from "@/lib/streaming";
 import type { IngestionStats, QuarantineList, RecentEvent, RecentEventsResponse, ReplayList } from "@/lib/types";
-import { formatCount, formatUtc } from "@/lib/utils";
+import { formatCount, formatMoney, formatUtc } from "@/lib/utils";
 
 export function StreamingDashboard() {
   const [stats, setStats] = useState<IngestionStats | null>(null);
@@ -41,7 +68,12 @@ export function StreamingDashboard() {
           getJson<{ ingestion_lag: { available: boolean; total_lag: number | null; detail: string } }>("/api/v1/monitoring/overview").catch(() => null),
         ]);
         if (cancelled) return;
-        setStats(nextStats); setEvents(nextEvents); setQuarantine(nextQuarantine); setReplays(nextReplays); setLag(nextMonitoring?.ingestion_lag ?? null); setError(null);
+        setStats(nextStats);
+        setEvents(nextEvents);
+        setQuarantine(nextQuarantine);
+        setReplays(nextReplays);
+        setLag(nextMonitoring?.ingestion_lag ?? null);
+        setError(null);
       } catch (caught) {
         if (!cancelled) setError(caught instanceof ApiError ? caught.message : "The API request failed.");
       } finally {
@@ -63,7 +95,10 @@ export function StreamingDashboard() {
     }
     const interval = refreshIntervalMs(5000);
     const timer = interval ? window.setInterval(() => void load(), interval) : null;
-    return () => { cancelled = true; if (timer) window.clearInterval(timer); };
+    return () => {
+      cancelled = true;
+      if (timer) window.clearInterval(timer);
+    };
   }, []);
 
   useEffect(() => {
@@ -98,105 +133,356 @@ export function StreamingDashboard() {
   const distribution = useMemo(() => {
     const counts = new Map<string, number>();
     for (const item of streamedItems) counts.set(item.event_type, (counts.get(item.event_type) ?? 0) + 1);
-    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
   }, [streamedItems]);
-  const pageSize = 20;
+  const pageSize = 15;
   const pageCount = Math.max(1, Math.ceil(visibleEvents.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const pagedEvents = visibleEvents.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  const leadEventId = pagedEvents[0]?.event_id ?? null;
+  useEffect(() => {
+    if (!leadEventId) return;
+    if (selectedEvent && pagedEvents.some((item) => item.event_id === selectedEvent.event_id)) return;
+    const item = pagedEvents[0];
+    if (!item) return;
+    setSelectedEvent(item);
+    const row = replayRows.find((candidate) => candidate.event_id === item.event_id);
+    setSelectedEnvelope(row?.envelope ?? null);
+  }, [leadEventId, currentPage, selectedEvent, replayRows, pagedEvents]);
 
   if (loading) return <LoadingState label="Loading live stream outcomes…" />;
   if (!stats || !events || !quarantine || !replays) return <ErrorState title="Streaming unavailable" detail={error} />;
 
   const lastActivity = stats.recent_activity.at(-1);
-  const inbox = quarantine.items.slice(0, 6);
+  const inbox = quarantine.items.slice(0, 4);
+  const chartPoints = stats.recent_activity.map((point) => ({
+    label: formatUtc(point.minute).slice(11, 16),
+    persisted: point.persisted_events,
+  }));
+
   return (
-    <div>
-      <PageHeader title="Event streaming" description={SHOWCASE_MODE ? "Replay recorded synthetic events from the showcase snapshot. Playback speed is a viewer control, not measured throughput." : "Observed ingestion, delivery and quarantine evidence"} aside={<StatusPill tone="info">{SHOWCASE_MODE ? "Recorded replay" : "At least once"}</StatusPill>} />
-      {SHOWCASE_MODE ? (
-        <Panel title="Stream explorer" detail="Deterministic playback of event-replay.jsonl · does not contact Kafka">
-          <div className="stream-deck">
-            <div className="stream-timeline" aria-hidden>
-              <i style={{ width: replayRows.length ? `${((replayIndex + 1) / replayRows.length) * 100}%` : "0%" }} />
-            </div>
-            <div className="replay-meta">
-              <span>Frame {replayRows.length ? replayIndex + 1 : 0} / {replayRows.length}</span>
-              <span>Speed {speed}× · viewer control only</span>
-            </div>
-            <div className="replay-actions">
-              <button type="button" className="button primary" onClick={() => setPlaying((value) => !value)}>{playing ? "Pause" : "Play"}</button>
-              <button type="button" className="button" onClick={() => { setPlaying(false); setReplayIndex(0); }}>Reset</button>
-              <label>
-                Speed
-                <select aria-label="Replay speed" value={speed} onChange={(event) => setSpeed(Number(event.target.value))}>
-                  <option value={1}>1×</option>
-                  <option value={2}>2×</option>
-                  <option value={4}>4×</option>
-                </select>
-              </label>
-              <span className="text-xs text-zinc-400">{replayIndex + 1} / {replayRows.length} events revealed</span>
-            </div>
-            <input aria-label="Replay timeline" type="range" min={0} max={Math.max(0, replayRows.length - 1)} value={replayIndex} onChange={(event) => { setPlaying(false); setReplayIndex(Number(event.target.value)); }} />
-          </div>
-        </Panel>
-      ) : null}
+    <div className="streaming-page">
+      <PageHeader
+        breadcrumb="Streaming"
+        title="Event streaming"
+        description={
+          SHOWCASE_MODE
+            ? "Replay the recorded JSONL bundle, filter the stream, and inspect payloads without contacting Kafka."
+            : "Observed ingestion, delivery and quarantine evidence"
+        }
+        aside={<StatusPill tone="info">{SHOWCASE_MODE ? "Recorded replay" : "At least once"}</StatusPill>}
+      />
       {error ? <Notice>The latest refresh failed. Figures below are the previous response. {error}</Notice> : null}
-      <section className="metric-strip card" aria-label="Streaming metrics" tabIndex={0}>
-        <div><span>Observed / min</span><b>{lastActivity ? formatCount(lastActivity.persisted_events) : "—"}</b><small>{lastActivity ? "latest bucket" : "no bucket returned"}</small></div>
-        <div><span>Persisted total</span><b>{formatCount(stats.persisted_events)}</b><small>durable events</small></div>
-        <div><span>Logical orders</span><b>{formatCount(stats.logical_orders)}</b><small>accepted keys</small></div>
-        <div><span>Duplicates</span><b>{formatCount(stats.duplicate_deliveries)}</b><small>idempotent delivery</small></div>
-        <div><span>Conflicts</span><b>{formatCount(stats.order_conflicts)}</b><small>excluded from revenue</small></div>
-        <div><span>Quarantined</span><b>{formatCount(stats.quarantined_records)}</b><small>traceable records</small></div>
-        <div><span>Consumer lag</span><b>{lag?.available ? formatCount(lag.total_lag) : "—"}</b><small>{lag?.available ? "measured records" : "not measured by API"}</small></div>
+
+      <section className="streaming-page__shell" aria-label="Stream explorer">
+        <div className="streaming-page__head">
+          <div>
+            <h2>Stream explorer</h2>
+            <p>
+              {SHOWCASE_MODE
+                ? "Deterministic playback of event-replay.jsonl with searchable event inspection"
+                : "Filter and inspect persisted commerce events"}
+            </p>
+          </div>
+          <StatusPill tone="info">
+            {visibleEvents.length} visible · {streamedItems.length} revealed
+          </StatusPill>
+        </div>
+
+        {SHOWCASE_MODE ? (
+          <PlaybackToolbar
+            playing={playing}
+            speed={speed}
+            index={replayIndex}
+            total={replayRows.length}
+            onPlayToggle={() => setPlaying((value) => !value)}
+            onReset={() => {
+              setPlaying(false);
+              setReplayIndex(0);
+            }}
+            onSpeedChange={setSpeed}
+            onScrub={(next) => {
+              setPlaying(false);
+              setReplayIndex(next);
+            }}
+          />
+        ) : null}
+
+        <div className="streaming-page__metrics" aria-label="Streaming metrics">
+          <div>
+            <span>Observed / min</span>
+            <b>{lastActivity ? formatCount(lastActivity.persisted_events) : "—"}</b>
+            <small>Latest bucket</small>
+          </div>
+          <div>
+            <span>Persisted total</span>
+            <b>{formatCount(stats.persisted_events)}</b>
+            <small>Durable events</small>
+          </div>
+          <div>
+            <span>Quarantined</span>
+            <b>{formatCount(stats.quarantined_records)}</b>
+            <small>Traceable rejects</small>
+          </div>
+          <div>
+            <span>Consumer lag</span>
+            <b>{lag?.available ? formatCount(lag.total_lag) : "—"}</b>
+            <small>{lag?.available ? "Measured records" : "Not exposed"}</small>
+          </div>
+        </div>
+
+        <div className="streaming-page__insights">
+          <div className="streaming-page__insight">
+            <h3>Minute throughput</h3>
+            <ActivityChart points={chartPoints} />
+          </div>
+          <div className="streaming-page__insight">
+            <h3>Event mix (revealed stream)</h3>
+            <div className="streaming-page__distribution" aria-label="Event type distribution">
+              {distribution.length ? (
+                distribution.map(([name, count]) => (
+                  <div className="streaming-page__distribution-row" key={name}>
+                    <span>{formatEventType(name)}</span>
+                    <i aria-hidden>
+                      <b style={{ width: distributionBarWidth(count, distribution[0][1]) }} />
+                    </i>
+                    <strong>{count}</strong>
+                  </div>
+                ))
+              ) : (
+                <Empty>No events in the current stream window.</Empty>
+              )}
+            </div>
+          </div>
+        </div>
+
+        <div className="streaming-page__workspace">
+          <div className="streaming-page__stream-main">
+            <div className="streaming-page__tools">
+              <Input
+                className="streaming-page__search"
+                aria-label="Search recent events"
+                placeholder="Search event, order or source"
+                value={query}
+                onChange={(event) => {
+                  setQuery(event.target.value);
+                  setPage(1);
+                }}
+              />
+              <div className="streaming-page__chips" role="group" aria-label="Filter by event type">
+                {eventTypes.slice(0, 8).map((item) => (
+                  <button
+                    key={item}
+                    type="button"
+                    aria-pressed={eventType === item}
+                    onClick={() => {
+                      setEventType(item);
+                      setPage(1);
+                    }}
+                  >
+                    {item === "all" ? "All types" : formatEventType(item)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {visibleEvents.length ? (
+              <>
+                <DataTable className="stream-table" label="Recent event stream">
+                  <thead>
+                    <tr>
+                      <Th>Ingested UTC</Th>
+                      <Th>Type</Th>
+                      <Th>Order</Th>
+                      <Th>Disposition</Th>
+                      <Th>Amount</Th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pagedEvents.map((item) => {
+                      const selected = selectedEvent?.event_id === item.event_id;
+                      const inspect = () => {
+                        setSelectedEvent(item);
+                        const row = replayRows.find((candidate) => candidate.event_id === item.event_id);
+                        setSelectedEnvelope(row?.envelope ?? null);
+                      };
+                      return (
+                        <tr
+                          key={item.event_id}
+                          className={selected ? "is-selected" : ""}
+                          tabIndex={0}
+                          aria-label={`Inspect ${formatEventType(item.event_type)}`}
+                          onClick={inspect}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") inspect();
+                          }}
+                        >
+                          <Td className="font-mono text-xs">{formatUtc(item.ingested_at)}</Td>
+                          <Td>{formatEventType(item.event_type)}</Td>
+                          <Td className="col-mono col-id">
+                            <MonoId value={item.order_id} label="Order id" />
+                          </Td>
+                          <Td className="col-disposition">
+                            <StatusBadge
+                              tone={
+                                item.disposition === "accepted" || item.disposition === "persisted"
+                                  ? "ok"
+                                  : item.disposition.includes("quarantine")
+                                    ? "warn"
+                                    : "neutral"
+                              }
+                            >
+                              {formatDisposition(item.disposition)}
+                            </StatusBadge>
+                          </Td>
+                          <Td className="col-mono">
+                            {item.currency && item.total_amount ? formatMoney(item.total_amount, item.currency) : "—"}
+                          </Td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </DataTable>
+                <div className="streaming-page__pager" aria-label="Event pagination">
+                  <span>
+                    Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, visibleEvents.length)} of{" "}
+                    {visibleEvents.length}
+                  </span>
+                  <nav>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="button"
+                      disabled={currentPage === 1}
+                      onClick={() => setPage((value) => Math.max(1, value - 1))}
+                      aria-label="Previous event page"
+                    >
+                      Previous
+                    </Button>
+                    <span aria-live="polite">
+                      Page {currentPage} of {pageCount}
+                    </span>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="button"
+                      disabled={currentPage === pageCount}
+                      onClick={() => setPage((value) => Math.min(pageCount, value + 1))}
+                      aria-label="Next event page"
+                    >
+                      Next
+                    </Button>
+                  </nav>
+                </div>
+              </>
+            ) : (
+              <Empty>No persisted events match this filter.</Empty>
+            )}
+          </div>
+          <EventInspector event={selectedEvent} envelope={selectedEnvelope} onClose={() => { setSelectedEvent(null); setSelectedEnvelope(null); }} />
+        </div>
       </section>
 
-      <div className="two-col mt-4">
-        <Panel title="Event throughput" detail="Persisted events in the returned minute buckets" action={<StatusPill tone="info">UTC · observed</StatusPill>}>
-          <div className="p-4"><ActivityChart points={stats.recent_activity.map((point) => ({ label: point.minute, persisted: point.persisted_events }))} /></div>
-        </Panel>
-        <Panel title="Event distribution" detail="Event types across the current event page">
-          <div className="mini-bars p-4" aria-label="Recent event type distribution">
-            {distribution.length ? distribution.map(([name, count]) => <div key={name} className="mini-bar-row"><span>{formatEventType(name)}</span><i aria-hidden><b style={{ width: distributionBarWidth(count, distribution[0][1]) }} /></i><strong>{count}</strong></div>) : <Empty>No recent events returned.</Empty>}
+      <div className="streaming-page__footer-row">
+        <section className="streaming-page__footer-card">
+          <div className="streaming-page__footer-head">
+            <div>
+              <h3>Quarantine queue</h3>
+              <p>Rejected payloads remain traceable</p>
+            </div>
+            <StatusPill tone={stats.quarantined_records ? "warn" : "ok"}>{formatCount(stats.quarantined_records)} records</StatusPill>
           </div>
-        </Panel>
+          <div className="streaming-page__footer-body">
+            {inbox.length ? (
+              <DataTable label="Quarantine queue">
+                <thead>
+                  <tr>
+                    <Th>Received</Th>
+                    <Th>Reason</Th>
+                    <Th>Stream</Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {inbox.map((item) => (
+                    <tr key={item.id}>
+                      <Td className="font-mono text-xs">{formatUtc(item.received_at)}</Td>
+                      <Td>{formatDisposition(item.reason_code)}</Td>
+                      <Td>{formatStreamTopic(item.kafka_topic)}</Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </DataTable>
+            ) : (
+              <Empty>No quarantined records returned.</Empty>
+            )}
+          </div>
+        </section>
+        <section className="streaming-page__footer-card">
+          <div className="streaming-page__footer-head">
+            <div>
+              <h3>Delivery contract</h3>
+              <p>Semantics exposed by the API</p>
+            </div>
+          </div>
+          <div className="streaming-page__footer-body">
+            <MetaList
+              rows={[
+                { label: "Offset commit", value: "After durable storage" },
+                { label: "Duplicate event id", value: "Idempotent" },
+                { label: "Conflicting business key", value: "Excluded from revenue" },
+                { label: "Replay", value: "Audited and protected" },
+              ]}
+            />
+          </div>
+        </section>
       </div>
 
-      <Panel title="Recent event stream" detail="Latest persisted events · search, filter, then paginate" action={<StatusPill tone="info">{visibleEvents.length} matching / {streamedItems.length} loaded</StatusPill>}>
-        <div className="table-tools streaming-tools p-4 pb-0"><input className="small-search" aria-label="Search recent events" placeholder="Search event, order or source" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} /><select aria-label="Filter event type" value={eventType} onChange={(event) => { setEventType(event.target.value); setPage(1); }}>{eventTypes.map((item) => <option key={item} value={item}>{item === "all" ? "All event types" : formatEventType(item)}</option>)}</select></div>
-        {visibleEvents.length ? <><DataTable label="Recent event stream"><thead><tr><Th>Ingested UTC</Th><Th>Type</Th><Th>Order</Th><Th>Source</Th><Th>Disposition</Th><Th>Amount</Th><Th>Topic / offset</Th></tr></thead><tbody>{pagedEvents.map((item) => <tr key={item.event_id} tabIndex={0} aria-label={`Inspect ${formatEventType(item.event_type)} ${item.event_id}`} onClick={() => { setSelectedEvent(item); const row = replayRows.find((candidate) => candidate.event_id === item.event_id); setSelectedEnvelope(row?.envelope ?? null); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { setSelectedEvent(item); const row = replayRows.find((candidate) => candidate.event_id === item.event_id); setSelectedEnvelope(row?.envelope ?? null); } }}><Td className="font-mono text-xs">{formatUtc(item.ingested_at)}</Td><Td>{formatEventType(item.event_type)}</Td><Td className="font-mono text-xs">{item.order_id ?? "—"}</Td><Td>{item.source}</Td><Td><StatusBadge tone={item.disposition === "accepted" || item.disposition === "persisted" ? "ok" : item.disposition.includes("quarantine") ? "warn" : "neutral"}>{formatDisposition(item.disposition)}</StatusBadge></Td><Td>{item.total_amount ? `${item.total_amount} ${item.currency ?? ""}` : "—"}</Td><Td className="font-mono text-xs">{item.kafka_topic}:{item.kafka_offset}</Td></tr>)}</tbody></DataTable><div className="table-footer" aria-label="Recent event pagination"><span>Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, visibleEvents.length)} of {visibleEvents.length} matching returned records</span><div><button type="button" aria-label="Previous event page" disabled={currentPage === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>‹</button><span aria-live="polite">Page {currentPage} of {pageCount}</span><button type="button" aria-label="Next event page" disabled={currentPage === pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}>›</button></div></div></> : <Empty>No persisted events match this filter.</Empty>}
-      </Panel>
-
-      <div className="two-col mt-4">
-        <Panel title="Quarantine queue" detail="Rejected payloads remain traceable" action={<StatusPill tone={stats.quarantined_records ? "warn" : "ok"}>{formatCount(stats.quarantined_records)} records</StatusPill>}>
-          {inbox.length ? <DataTable label="Quarantine queue"><thead><tr><Th>Received UTC</Th><Th>Reason</Th><Th>Stream</Th><Th>Replay</Th></tr></thead><tbody>{inbox.map((item) => <tr key={item.id}><Td className="font-mono text-xs">{formatUtc(item.received_at)}</Td><Td>{formatDisposition(item.reason_code)}</Td><Td>{streamLabel(item.kafka_topic)}</Td><Td>{formatDisposition(item.replay_status)}</Td></tr>)}</tbody></DataTable> : <Empty>No quarantined records are currently returned.</Empty>}
-        </Panel>
-        <Panel title="Delivery contract" detail="Operational semantics exposed by the API">
-          <MetaList rows={[{ label: "Offset commit", value: "After durable storage" }, { label: "Duplicate event id", value: "Idempotent" }, { label: "Conflicting business key", value: "Not counted in revenue" }, { label: "Replay", value: "Audited and protected" }]} />
-        </Panel>
-      </div>
-      <ScopeBar>Consumed outcomes {formatCount(stats.kafka_consumed_events)}. Replay requires authorization. {lag?.available ? `Consumer lag ${formatCount(lag.total_lag)} records, using the Monitoring API view.` : "Consumer lag is not exposed by the current API."}</ScopeBar>
-      <TechnicalDetails summary="Quarantine payload evidence and replay history">
-        {selectedEvent ? <pre className="json-preview">{JSON.stringify(selectedEnvelope ?? selectedEvent, null, 2)}</pre> : <Empty>Select a recent event to inspect its stored fields.</Empty>}
-        {replays.items.length ? <DataTable label="Replay attempts"><thead><tr><Th>Requested UTC</Th><Th>Outcome</Th><Th>Downstream</Th><Th>Mode</Th><Th>Detail</Th></tr></thead><tbody>{replays.items.map((item) => <tr key={item.id}><Td className="font-mono text-xs">{formatUtc(item.requested_at)}</Td><Td>{item.outcome}</Td><Td>{item.downstream_state}</Td><Td>{item.mode}</Td><Td>{item.detail}</Td></tr>)}</tbody></DataTable> : <Empty>No replay attempts have been recorded.</Empty>}
+      <ScopeBar>
+        Consumed outcomes {formatCount(stats.kafka_consumed_events)}. Replay requires authorization.{" "}
+        {lag?.available ? `Consumer lag ${formatCount(lag.total_lag)} records.` : "Consumer lag not exposed by API."}
+      </ScopeBar>
+      <TechnicalDetails summary="Replay audit history">
+        {replays.items.length ? (
+          <DataTable label="Replay attempts">
+            <thead>
+              <tr>
+                <Th>Requested UTC</Th>
+                <Th>Outcome</Th>
+                <Th>Mode</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {replays.items.slice(0, 6).map((item) => (
+                <tr key={item.id}>
+                  <Td className="font-mono text-xs">{formatUtc(item.requested_at)}</Td>
+                  <Td>{formatDisposition(item.outcome)}</Td>
+                  <Td>{formatDisposition(item.mode)}</Td>
+                </tr>
+              ))}
+            </tbody>
+          </DataTable>
+        ) : (
+          <Empty>No replay attempts recorded.</Empty>
+        )}
       </TechnicalDetails>
     </div>
   );
 }
 
-function streamLabel(topic: string) {
-  const name = topic.toLowerCase();
-  if (name.includes("order")) return "Order events";
-  if (name.includes("payment")) return "Payment events";
-  if (name.includes("inventory")) return "Inventory events";
-  return topic;
-}
-
-function formatEventType(value: string) {
-  const known: Record<string, string> = { order_created: "Order created", payment_completed: "Payment completed", inventory_updated: "Inventory updated" };
-  return known[value] ?? formatDisposition(value);
-}
-
-function formatDisposition(value: string) {
-  return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+function MonoId({ value, label }: { value: string | null | undefined; label: string }) {
+  if (!value) return <>—</>;
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <button type="button" className="col-id-trigger" aria-label={`${label}: ${value}`}>
+          {formatShortId(value, 12)}
+        </button>
+      </TooltipTrigger>
+      <TooltipContent side="top" className="max-w-sm font-mono text-xs">
+        {value}
+      </TooltipContent>
+    </Tooltip>
+  );
 }

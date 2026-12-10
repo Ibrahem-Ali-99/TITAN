@@ -3,7 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { EvaluationChart } from "@/components/ui/charts";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CopyId, DataTable, Empty, ErrorState, Kpi, LoadingState, PageHeader, Panel, ScopeBar, StatusBadge, StatusPill, Td, TechnicalDetails, Th } from "@/components/ui/ops";
+import { formatModelName, formatWape } from "@/lib/presentation/format";
 import { ApiError, getJson } from "@/lib/api";
 import { formatCount, formatUtc } from "@/lib/utils";
 
@@ -75,11 +77,11 @@ export function MlDashboard() {
         : `${formatCount(currentFutureRows)} rows still future · ${formatCount(elapsedForecastRows)} target rows elapsed`
     : "No forecast target dates returned";
 
-  return <div>
-    <PageHeader title="Machine Learning" description="Demand forecasting, measured model selection, and evaluation intelligence." aside={strategy ? <StatusPill tone="info">{formatStrategy(strategy)}</StatusPill> : undefined} />
-    {serving ? <div className="model-banner card"><div className="model-mark">ML</div><div><span>ACTIVE FORECASTING STRATEGY</span><h2>{formatStrategy(strategy ?? serving.algorithm)}</h2><p className="model-rationale">{serving.decision_rationale ?? "Serving strategy is recorded with the model run."}</p></div><div className="model-meta"><span>Latest run <b title={serving.trained_at}>{formatInstant(serving.trained_at)}</b></span><span>Evaluation rows <b>{forecasts.length}</b></span></div><StatusPill tone="ok">Serving</StatusPill></div> : <Empty>{reason ?? "Training has not produced a serving run."}</Empty>}
+  return <div className="ml-workspace">
+    <PageHeader breadcrumb="Machine Learning" title="Machine learning" description="Honest holdout evaluation, serving strategy disclosure, and forecast limitations." aside={strategy ? <StatusPill tone="info">{formatStrategy(strategy)}</StatusPill> : undefined} />
+    {serving ? <section className="ml-hero" aria-label="Active forecasting strategy"><div className="model-mark">ML</div><div><span className="text-xs uppercase tracking-wide text-[var(--muted)]">Serving strategy</span><h2 className="text-2xl font-semibold mt-1">{formatStrategy(strategy ?? serving.algorithm)}</h2><p className="model-rationale">{serving.decision_rationale ?? "Serving strategy is recorded with the model run."}</p></div><StatusPill tone="ok">Serving</StatusPill></section> : <Empty>{reason ?? "Training has not produced a serving run."}</Empty>}
     {serving ? <>
-      <div className="kpi-grid"><Kpi label="Forecast rows" value={formatCount(forecasts.length)} footnote={`${products.length} technical product IDs`} /><Kpi label="Serving model MAE" value={servingMae?.toFixed(3) ?? "—"} footnote={strategy ?? "Not recorded"} tone="green" /><Kpi label="Serving WAPE" value={servingWape?.toFixed(3) ?? "—"} footnote="Held-out evaluation" tone="cyan" /><Kpi label="Evaluation rows" value={formatCount(metricNumber(serving.metrics, "test_rows"))} footnote={`Train ${formatCount(metricNumber(serving.metrics, "train_rows"))}`} tone="amber" /></div>
+      <div className="kpi-grid"><Kpi label="Forecast rows" value={formatCount(forecasts.length)} footnote={`${products.length} technical product IDs`} /><Kpi label="Serving model MAE" value={servingMae?.toFixed(3) ?? "—"} footnote={strategy ? formatStrategy(strategy) : "Not recorded"} tone="green" /><Kpi label="Serving WAPE" value={formatWape(servingWape)} footnote="Held-out evaluation ratio" tone="cyan" /><Kpi label="Evaluation rows" value={formatCount(metricNumber(serving.metrics, "test_rows"))} footnote={`Train ${formatCount(metricNumber(serving.metrics, "train_rows"))}`} tone="amber" /></div>
       <section className="forecast-timing card" aria-label="Forecast timing">
         <div><span>Model cutoff</span><b>{serving.train_end ?? "—"}</b><small>Last training date</small></div>
         <div><span>Evaluation period</span><b>{serving.test_start ?? "—"} → {serving.test_end ?? "—"}</b><small>Chronological holdout</small></div>
@@ -87,7 +89,7 @@ export function MlDashboard() {
         <div><span>Target period</span><b>{forecastStart ?? "—"} → {forecastEnd ?? "—"}</b><small>Post-cutoff forecast rows</small></div>
         <div><span>Relative to today</span><b>{forecastTiming}</b><small>Today {today} · {formatStrategy(strategy ?? "unknown")}</small></div>
       </section>
-      <div className="two-col ml-charts"><Panel title="Actual, predicted and evaluated demand" detail="One-step evaluation · daily product units"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><StatusPill tone="info">{products.length} products</StatusPill><label className="text-xs text-[var(--muted)]">Product <select className="ml-2 rounded border border-[var(--line)] bg-[var(--background)] px-2 py-1" value={product} onChange={(event) => setProduct(event.target.value)}>{products.map((id) => <option key={id} value={id}>{formatProductId(id)}</option>)}</select></label></div>{series.length ? <EvaluationChart points={series} /> : <Empty>No one-step rows are stored for this product.</Empty>}</Panel><Panel title="Model comparison" detail="Measured holdout error; lower is better"><div className="model-compare"><div><span>Seasonal naive <StatusPill tone={baselineWins ? "ok" : "info"}>{baselineWins ? "Serving" : "Baseline"}</StatusPill></span><b>{maeBaseline?.toFixed(3) ?? "—"} MAE</b><div><i style={{ width: `${maeBaseline === null ? 0 : Math.max(8, maeBaseline / maeMax * 100)}%` }} /></div></div><div><span>{formatAlgorithm(serving.algorithm)} <StatusPill tone="info">Candidate</StatusPill></span><b>{maeModel?.toFixed(3) ?? "—"} MAE</b><div><i style={{ width: `${maeModel === null ? 0 : Math.max(8, maeModel / maeMax * 100)}%` }} /></div></div></div><p className="evaluation-note">Selection uses measured holdout MAE. Missing future or evaluation values are not substituted.</p>{wapeBaseline !== null && wapeModel !== null ? <p className="text-xs text-[var(--muted)]">WAPE · baseline {wapeBaseline.toFixed(3)} · candidate {wapeModel.toFixed(3)}</p> : null}</Panel></div>
+      <div className="two-col ml-charts"><Panel title="Actual, predicted and evaluated demand" detail="Historical holdout · one-step evaluation rows (not live predictions)"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><StatusPill tone="info">{products.length} products</StatusPill><div className="ml-product-select"><span>Product</span><Select value={product} onValueChange={setProduct}><SelectTrigger className="shell-select w-[200px]" aria-label="Evaluation product"><SelectValue /></SelectTrigger><SelectContent className="shell-select-content">{products.map((id) => <SelectItem key={id} value={id}>{formatProductLabel(id)}</SelectItem>)}</SelectContent></Select></div></div>{series.length ? <EvaluationChart points={series} /> : <Empty>No one-step rows are stored for this product.</Empty>}</Panel><Panel title="Model comparison" detail="Measured holdout error; lower is better"><div className="model-compare"><div><span>Seasonal naive <StatusPill tone={baselineWins ? "ok" : "info"}>{baselineWins ? "Serving" : "Baseline"}</StatusPill></span><b>{maeBaseline?.toFixed(3) ?? "—"} MAE</b><div><i style={{ width: `${maeBaseline === null ? 0 : Math.max(8, maeBaseline / maeMax * 100)}%` }} /></div></div><div><span>{formatAlgorithm(serving.algorithm)} <StatusPill tone="info">Candidate</StatusPill></span><b>{maeModel?.toFixed(3) ?? "—"} MAE</b><div><i style={{ width: `${maeModel === null ? 0 : Math.max(8, maeModel / maeMax * 100)}%` }} /></div></div></div><p className="evaluation-note">Selection uses measured holdout MAE. Missing future or evaluation values are not substituted.</p>{wapeBaseline !== null && wapeModel !== null ? <p className="text-xs text-[var(--muted)]">WAPE · baseline {formatWape(wapeBaseline)} · candidate {formatWape(wapeModel)}</p> : null}</Panel></div>
       <ScopeBar>Synthetic training history limits how far these scores generalize. {serving.decision_rationale ?? ""}</ScopeBar>
       <div className="two-col"><Panel title="Evaluation results" detail="Stored one-step rows · technical IDs remain copyable through the underlying value"><DataTable label="Evaluation results"><thead><tr><Th>Product ID</Th><Th>Date</Th><Th>Actual</Th><Th>Predicted</Th><Th>Kind</Th></tr></thead><tbody>{forecasts.slice(0, 20).map((row) => <tr key={`${row.product_id}-${row.target_date}`}><Td className="font-mono text-xs" title={row.product_id}>{formatProductId(row.product_id)}</Td><Td>{row.target_date}</Td><Td>{row.actual_quantity ?? "—"}</Td><Td>{row.predicted_quantity}</Td><Td><StatusBadge tone="neutral">Evaluation</StatusBadge></Td></tr>)}</tbody></DataTable></Panel><Panel title="Model run history" detail="Training/evaluation records, with serving state explicit"><DataTable label="Model runs"><thead><tr><Th>Run</Th><Th>Algorithm</Th><Th>Status</Th><Th>Serving</Th><Th>Trained</Th></tr></thead><tbody>{models.map((model) => <tr key={model.run_id}><Td><CopyId value={model.run_id} /></Td><Td>{formatAlgorithm(model.algorithm)}</Td><Td><StatusBadge tone={model.status === "serving" || model.status === "promoted" ? "ok" : "neutral"}>{model.status}</StatusBadge></Td><Td>{model.run_id === serving.run_id ? "Current" : "—"}</Td><Td title={model.trained_at}>{formatInstant(model.trained_at)}</Td></tr>)}</tbody></DataTable></Panel></div>
       <Panel title="Forecasts after model cutoff" detail={`Recursive rows returned by the model API · ${forecastTiming}`}><>{futureForecasts.length ? <DataTable label="Forecasts after model cutoff"><thead><tr><Th>Product ID</Th><Th>Target date</Th><Th>Predicted quantity</Th><Th>Relative to today</Th></tr></thead><tbody>{futureForecasts.slice(0, 20).map((row) => <tr key={`${row.product_id}-${row.target_date}`}><Td className="font-mono text-xs" title={row.product_id}>{formatProductId(row.product_id)}</Td><Td>{row.target_date}</Td><Td>{row.predicted_quantity}</Td><Td><StatusBadge tone={row.target_date > today ? "ok" : "neutral"}>{row.target_date > today ? "Still future" : "Target elapsed"}</StatusBadge></Td></tr>)}</tbody></DataTable> : <Empty>No post-cutoff forecast rows are available from the model API.</Empty>}</></Panel>
@@ -97,8 +99,24 @@ export function MlDashboard() {
   </div>;
 }
 
-function formatAlgorithm(value: string) { return value.replaceAll("HistGradientBoostingRegressor", "HistGradientBoosting Regressor").replaceAll("_", " "); }
-function formatStrategy(value: string) { return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase()); }
+function formatAlgorithm(value: string) {
+  const normalized = value.trim().toLowerCase();
+  if (normalized.includes("hist_gradient") || normalized.includes("histgradient")) {
+    return formatModelName("hist_gradient_boosting");
+  }
+  return formatModelName(value);
+}
+function formatProductLabel(value: string) {
+  const label = value.replace(/^prd_/, "").replaceAll("_", " ");
+  return label.replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
+function formatStrategy(value: string) {
+  const normalized = value.trim().toLowerCase();
+  if (normalized.includes("hist_gradient") || normalized === "hist_gradient_boosting") {
+    return formatModelName("hist_gradient_boosting");
+  }
+  return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+}
 function formatProductId(value: string) { return value.replace(/^prd_/, ""); }
 function formatInstant(value: string) { const date = new Date(value); return Number.isNaN(date.getTime()) ? value : formatUtc(value).replace(" UTC", ""); }
 function formatFreshness(value: string) {

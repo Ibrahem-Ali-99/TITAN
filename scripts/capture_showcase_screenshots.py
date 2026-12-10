@@ -45,13 +45,19 @@ def main() -> None:
     if args.serve:
         if not gh_pages.exists():
             raise SystemExit("run npm run build:showcase first")
+        import socket
+
+        probe = socket.socket()
+        probe.bind(("127.0.0.1", 0))
+        port = probe.getsockname()[1]
+        probe.close()
         server = subprocess.Popen(
-            f'npx --yes serve "{gh_pages}" -l 4173',
+            f'npx --yes serve "{gh_pages}" -l {port}',
             cwd=ROOT / "apps" / "web",
             shell=True,
         )
         time.sleep(4)
-        base_url = "http://localhost:4173/TITAN"
+        base_url = f"http://127.0.0.1:{port}/TITAN"
     else:
         base_url = args.base_url.rstrip("/")
 

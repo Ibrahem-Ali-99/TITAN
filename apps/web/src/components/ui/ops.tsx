@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentProps, type ReactNode } from "react";
+import { useState, type ComponentProps, type KeyboardEvent, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -17,15 +17,35 @@ export function ScopeBar({ children }: { children: ReactNode }) {
 }
 
 export function Panel({ title, detail, action, children, className = "" }: { title: string; detail?: string; action?: ReactNode; children: ReactNode; className?: string }) {
-  return <section className={cn("panel card", className)}><div className="panel-head"><div><h3>{title}</h3>{detail ? <p>{detail}</p> : null}</div>{action}</div>{children}</section>;
+  return <section className={cn("panel card", className)}><div className="panel-head"><div><h2>{title}</h2>{detail ? <p>{detail}</p> : null}</div>{action}</div>{children}</section>;
 }
 
 export function MetaList({ rows }: { rows: { label: string; value: ReactNode }[] }) {
   return <div className="meta-list">{rows.map((row) => <div key={row.label}><span>{row.label}</span><b>{row.value}</b></div>)}</div>;
 }
 
-export function PageHeader({ title, description, aside }: { title: string; description: string; aside?: ReactNode }) {
-  return <div className="page-intro"><div><div className="eyebrow">TITAN / {title.toUpperCase()}</div><h1>{title}</h1><p>{description}</p></div>{aside ? <div className="intro-actions">{aside}</div> : null}</div>;
+export function PageHeader({
+  title,
+  description,
+  aside,
+  breadcrumb,
+}: {
+  title: string;
+  description: string;
+  aside?: ReactNode;
+  breadcrumb?: string;
+}) {
+  const crumb = breadcrumb ?? title;
+  return (
+    <div className="page-intro">
+      <div>
+        <div className="eyebrow">TITAN / {crumb.toUpperCase()}</div>
+        <h1>{title}</h1>
+        <p>{description}</p>
+      </div>
+      {aside ? <div className="intro-actions">{aside}</div> : null}
+    </div>
+  );
 }
 
 export function Kpi({ label, value, hint, footnote, trend, data, tone = "indigo" }: { label: string; value: string; hint?: string; footnote?: string; trend?: string; data?: number[]; tone?: "indigo" | "cyan" | "green" | "amber" }) {
@@ -74,8 +94,42 @@ export function SectionTitle({ title, detail }: { title: string; detail?: string
   return <div className="section-title"><h2>{title}</h2>{detail ? <p>{detail}</p> : null}</div>;
 }
 
+export function scrollRegionOnKey(event: KeyboardEvent<HTMLDivElement>) {
+  const target = event.currentTarget;
+  const step = 48;
+  if (event.key === "ArrowDown") {
+    target.scrollTop += step;
+    event.preventDefault();
+  } else if (event.key === "ArrowUp") {
+    target.scrollTop -= step;
+    event.preventDefault();
+  } else if (event.key === "PageDown") {
+    target.scrollTop += target.clientHeight;
+    event.preventDefault();
+  } else if (event.key === "PageUp") {
+    target.scrollTop -= target.clientHeight;
+    event.preventDefault();
+  } else if (event.key === "Home") {
+    target.scrollTop = 0;
+    event.preventDefault();
+  } else if (event.key === "End") {
+    target.scrollTop = target.scrollHeight;
+    event.preventDefault();
+  }
+}
+
 export function DataTable({ children, label, className = "" }: { children: ReactNode; label: string; className?: string }) {
-  return <div className={cn("table-wrap", className)} role="region" aria-label={label} tabIndex={0}><table>{children}</table></div>;
+  return (
+    <div
+      className={cn("table-wrap", className)}
+      role="region"
+      aria-label={label}
+      tabIndex={0}
+      onKeyDown={scrollRegionOnKey}
+    >
+      <table>{children}</table>
+    </div>
+  );
 }
 
 export function Th({ children }: { children: ReactNode }) { return <th>{children}</th>; }
