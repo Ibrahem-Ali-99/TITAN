@@ -204,22 +204,24 @@ export function OverviewDashboard() {
   return (
     <div>
       {SHOWCASE_MODE ? (
-        <section className="callout showcase-intro" role="note">
-          <div>
-            <b>TITAN</b> classifies synthetic commerce events once, stores durable evidence in PostgreSQL, builds a
-            versioned lake and warehouse publication, and serves analytics only when quality checks and PostgreSQL ↔
-            ClickHouse reconciliation agree.
-          </div>
-          <div className="showcase-links">
+        <section className="titan-hero" role="note" aria-label="TITAN platform introduction">
+          <h2>Commerce intelligence with evidence-backed publications</h2>
+          <p>
+            TITAN classifies synthetic commerce events once, stores durable evidence in PostgreSQL, builds a versioned
+            lake and warehouse publication, and serves analytics only when quality gates and PostgreSQL ↔ ClickHouse
+            reconciliation agree.
+          </p>
+          <nav className="titan-hero-nav" aria-label="Explore the showcase">
             <Link href="/streaming">Streaming replay</Link>
             <Link href="/data-quality">Quality gates</Link>
             <Link href="/pipelines">Pipelines</Link>
             <Link href="/evidence">Engineering evidence</Link>
-          </div>
+          </nav>
           {showcaseMeta ? (
-            <small>
-              Recorded snapshot {formatUtc(showcaseMeta.recordedAt)} · publication {showcaseMeta.publicationId ?? "—"}
-            </small>
+            <p className="titan-hero-meta">
+              Recorded {formatUtc(showcaseMeta.recordedAt)} UTC · warehouse publication{" "}
+              {showcaseMeta.publicationId ?? "—"}
+            </p>
           ) : null}
         </section>
       ) : null}

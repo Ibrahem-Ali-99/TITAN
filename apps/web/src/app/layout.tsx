@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Shell } from "@/components/shell";
 
 import "./globals.css";
+import "./titan-premium.css";
 
 export const metadata: Metadata = {
   title: {

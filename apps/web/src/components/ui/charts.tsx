@@ -15,13 +15,14 @@ import {
 
 import { formatDuration } from "@/lib/utils";
 
-const grid = "#26394b";
-const axis = "#8ea0b5";
+const grid = "var(--chart-grid, rgba(255,255,255,0.06))";
+const axis = "var(--chart-axis, #94a3b8)";
 const tooltipStyle = {
-  background: "#111d2b",
-  border: "1px solid #26394b",
-  borderRadius: 8,
+  background: "var(--card, #0c0c0f)",
+  border: "1px solid var(--border, rgba(255,255,255,0.08))",
+  borderRadius: 10,
   fontSize: 12,
+  color: "var(--text, #f4f4f5)",
 };
 
 export function ActivityChart({
@@ -42,7 +43,7 @@ export function ActivityChart({
             <XAxis dataKey="label" stroke={axis} fontSize={11} tickLine={false} />
             <YAxis stroke={axis} fontSize={11} allowDecimals={false} tickLine={false} width={32} />
             <Tooltip contentStyle={tooltipStyle} />
-            <Bar dataKey="persisted" name="Persisted events" fill="#2dd4bf" radius={[3, 3, 0, 0]} maxBarSize={26} />
+            <Bar dataKey="persisted" name="Persisted events" fill="#3b82f6" radius={[4, 4, 0, 0]} maxBarSize={28} />
           </BarChart>
         </ResponsiveContainer>
       </div>
@@ -65,9 +66,9 @@ export function CurrencyOrdersChart({
           <YAxis stroke={axis} fontSize={11} allowDecimals={false} tickLine={false} width={36} />
           <Tooltip contentStyle={tooltipStyle} />
           <Legend />
-          <Line type="monotone" dataKey="EUR" stroke="#2dd4bf" strokeWidth={2} dot={false} />
-          <Line type="monotone" dataKey="GBP" stroke="#34d399" strokeWidth={2} dot={false} />
-          <Line type="monotone" dataKey="USD" stroke="#f5b942" strokeWidth={2} dot={false} />
+          <Line type="monotone" dataKey="EUR" stroke="#3b82f6" strokeWidth={2.25} dot={false} />
+          <Line type="monotone" dataKey="GBP" stroke="#34d399" strokeWidth={2.25} dot={false} />
+          <Line type="monotone" dataKey="USD" stroke="#fbbf24" strokeWidth={2.25} dot={false} />
         </LineChart>
       </ResponsiveContainer>
     </div>

@@ -101,6 +101,24 @@ const EVIDENCE: EvidenceRow[] = [
   },
 ];
 
+const HERO_STATS = [
+  {
+    label: "Producer acknowledgements",
+    value: "1,184.964 ack/s",
+    note: "5,000 records · isolated Kafka topic · not E2E throughput",
+  },
+  {
+    label: "Monitoring scrape latency",
+    value: "p50 119.4 → 13.4 ms",
+    note: "In-process GET /metrics · not user API SLO",
+  },
+  {
+    label: "Warehouse publication",
+    value: "Ready snapshot",
+    note: "Quality-gated ClickHouse serving · recorded showcase",
+  },
+] as const;
+
 export function EvidenceDashboard() {
   return (
     <div>
@@ -109,6 +127,15 @@ export function EvidenceDashboard() {
         description="Measured results committed in this repository. Targets and limitations are stated explicitly."
         aside={<StatusPill tone="info">Repository-backed</StatusPill>}
       />
+      <div className="evidence-hero" aria-label="Highlighted engineering results">
+        {HERO_STATS.map((item) => (
+          <article className="evidence-stat" key={item.label}>
+            <span>{item.label}</span>
+            <b>{item.value}</b>
+            <small>{item.note}</small>
+          </article>
+        ))}
+      </div>
       <Panel title="Measured achievements" detail="Each row links to artefacts. Producer ack samples are never labeled as pipeline throughput.">
         <DataTable label="Engineering evidence index">
           <thead>

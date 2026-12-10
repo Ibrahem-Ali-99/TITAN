@@ -114,11 +114,18 @@ export function StreamingDashboard() {
     <div>
       <PageHeader title="Event streaming" description={SHOWCASE_MODE ? "Replay recorded synthetic events from the showcase snapshot. Playback speed is a viewer control, not measured throughput." : "Observed ingestion, delivery and quarantine evidence"} aside={<StatusPill tone="info">{SHOWCASE_MODE ? "Recorded replay" : "At least once"}</StatusPill>} />
       {SHOWCASE_MODE ? (
-        <Panel title="Replay controls" detail="Deterministic playback of event-replay.jsonl · does not contact Kafka">
-          <div className="replay-controls p-4">
+        <Panel title="Stream explorer" detail="Deterministic playback of event-replay.jsonl · does not contact Kafka">
+          <div className="stream-deck">
+            <div className="stream-timeline" aria-hidden>
+              <i style={{ width: replayRows.length ? `${((replayIndex + 1) / replayRows.length) * 100}%` : "0%" }} />
+            </div>
+            <div className="replay-meta">
+              <span>Frame {replayRows.length ? replayIndex + 1 : 0} / {replayRows.length}</span>
+              <span>Speed {speed}× · viewer control only</span>
+            </div>
             <div className="replay-actions">
-              <button type="button" onClick={() => setPlaying((value) => !value)}>{playing ? "Pause" : "Play"}</button>
-              <button type="button" onClick={() => { setPlaying(false); setReplayIndex(0); }}>Reset</button>
+              <button type="button" className="button primary" onClick={() => setPlaying((value) => !value)}>{playing ? "Pause" : "Play"}</button>
+              <button type="button" className="button" onClick={() => { setPlaying(false); setReplayIndex(0); }}>Reset</button>
               <label>
                 Speed
                 <select aria-label="Replay speed" value={speed} onChange={(event) => setSpeed(Number(event.target.value))}>
