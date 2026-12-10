@@ -31,7 +31,7 @@ export function TitanOverviewSectionCards({
             <StatusBadge tone={warehouseReady ? "ok" : "warn"}>{warehouseReady ? "Serving" : "Pending"}</StatusBadge>
           </CardAction>
         </CardHeader>
-        <CardFooter className="text-muted-foreground px-4 text-xs">Warehouse snapshot after quality gate</CardFooter>
+        <CardFooter className="text-muted-foreground px-4 text-xs">Warehouse publication after quality gate</CardFooter>
       </Card>
       <Card className="@container/card h-full gap-3 py-4">
         <CardHeader className="gap-1.5 px-4">

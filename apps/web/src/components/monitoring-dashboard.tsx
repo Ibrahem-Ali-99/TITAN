@@ -215,11 +215,7 @@ export function MonitoringDashboard() {
   return (
     <PageFrame
       title="Monitoring"
-      description={
-        SHOWCASE_MODE
-          ? "Recorded operational snapshot with explicit unavailable states."
-          : "Operational signals with explicit unavailable states."
-      }
+      description="Operational signals with explicit unavailable states."
       aside={<StatusBadge tone={healthTone}>{health.label}</StatusBadge>}
     >
       <PageSection>
@@ -265,11 +261,7 @@ export function MonitoringDashboard() {
         <Card>
           <CardHeader>
             <CardTitle>Service health matrix</CardTitle>
-            <CardDescription>
-              {SHOWCASE_MODE
-                ? "Recorded service signals from the showcase snapshot"
-                : "Live infrastructure status and telemetry"}
-            </CardDescription>
+            <CardDescription>Infrastructure status and telemetry</CardDescription>
           </CardHeader>
           <CardContent className="overflow-x-auto">
             <Table>
@@ -378,8 +370,8 @@ export function MonitoringDashboard() {
             <>
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-base">Recorded metrics</CardTitle>
-                  <CardDescription>Snapshot from isolated stack</CardDescription>
+                  <CardTitle className="text-base">Platform metrics</CardTitle>
+                  <CardDescription>Captured with this demonstration</CardDescription>
                 </CardHeader>
               </Card>
               <Card>

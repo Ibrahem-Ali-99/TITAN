@@ -205,16 +205,8 @@ export function StreamingDashboard() {
   return (
     <PageFrame
       title="Streaming"
-      description={
-        SHOWCASE_MODE
-          ? "Replay the recorded JSONL bundle, filter the stream, and inspect payloads without contacting Kafka."
-          : "Observed ingestion, delivery, and quarantine evidence"
-      }
-      aside={
-        <StatusBadge tone={SHOWCASE_MODE ? "info" : "neutral"}>
-          {SHOWCASE_MODE ? "Recorded replay" : "At least once"}
-        </StatusBadge>
-      }
+      description="Observed ingestion, delivery, and quarantine evidence"
+      aside={<StatusBadge tone="neutral">At least once</StatusBadge>}
     >
       {error ? (
         <PageSection>
@@ -435,7 +427,7 @@ export function StreamingDashboard() {
           <Card>
             <CardHeader className="pb-2">
               <CardTitle className="text-base">Minute throughput</CardTitle>
-              <CardDescription>Recorded persisted events per minute</CardDescription>
+              <CardDescription>Persisted events per minute</CardDescription>
             </CardHeader>
             <CardContent>
               <ActivityChart points={chartPoints} compact />

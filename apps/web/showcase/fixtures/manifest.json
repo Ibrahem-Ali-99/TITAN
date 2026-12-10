@@ -1,19 +1,24 @@
 {
-  "source_commit": "a6be78920b9a5c6329ea9b805dd4b8985899d562",
-  "recorded_at": "2026-12-10T11:06:21.131207+00:00",
+  "source_commit": "8f8de516dad2d93d82f9cbb7c3fbb98679bd5c13",
+  "recorded_at": "2026-12-10T20:16:12.836715+00:00",
   "dataset": {
     "profile": "forecasting",
     "history_days": 42,
     "seed": 61226
   },
   "publication": {
-    "warehouse_publication_id": "03f56445-72ae-4058-8a5c-53d05fb4438a",
-    "silver_publication_id": "f6c1ec25-1698-459f-a2df-d04da8ea6a8d",
+    "warehouse_publication_id": "27981ec5-81d6-4977-91b1-0f15a0ed5131",
+    "silver_publication_id": "1ead94cc-60cc-422d-b877-3e4fe80a566c",
     "ready": true
   },
-  "methodology": "Isolated Compose project with synthetic forecasting profile; Bronze/Silver Spark availableNow; titan_warehouse and titan_ml; GET responses captured from live API; event-replay.jsonl from PostgreSQL commerce_events.",
+  "methodology": "Isolated Compose demonstration workspace: forecasting commerce history, REST/CSV import and protected-replay evidence, controlled quality-gate failure that preserves the prior warehouse publication, then a healthy republish with ML. Hosted console serves recorded API responses and an event-replay bundle.",
+  "lifecycle": {
+    "quality_failure_retained": true,
+    "imports": 2,
+    "replays": 3
+  },
   "fixture_hashes": {
-    "snapshot_sha256": "405809257739e46ad3e9f7d8990f87f4e5e4548663b8175bcc19ed4af565e956",
-    "replay_sha256": "02242431cdc865ea2ac7cc276ac8603d865a13574a48b672d27c5ec2e89b7dc0"
+    "snapshot_sha256": "f06ec074127944949f1695ff9c1fcab5057c617feeec1dba3b6c7f8c2823d49d",
+    "replay_sha256": "529ca955b8078ef936dd261d7c880928bff90e8a1147115dbbef9cb33f117538"
   }
 }

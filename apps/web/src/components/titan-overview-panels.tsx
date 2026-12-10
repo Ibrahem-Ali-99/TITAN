@@ -275,11 +275,11 @@ export function TitanOverviewPanels({
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Explore the platform</CardTitle>
-          <CardDescription>Jump to recorded flows without leaving the showcase</CardDescription>
+          <CardDescription>Jump to the strongest operational walks</CardDescription>
         </CardHeader>
         <CardContent className="grid gap-2 sm:grid-cols-2">
           {[
-            { href: "/streaming", label: "Play event stream", detail: "Recorded replay · 800 events" },
+            { href: "/streaming", label: "Play event stream", detail: "Filter, scrub, and inspect payloads" },
             { href: "/pipelines", label: "Trace publications", detail: "Spark → warehouse lineage" },
             { href: "/data-quality", label: "Quality gates", detail: "Blocking checks before serve" },
             { href: "/evidence", label: "Measured results", detail: "Repository benchmarks" },

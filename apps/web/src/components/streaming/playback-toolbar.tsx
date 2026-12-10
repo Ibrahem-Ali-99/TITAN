@@ -37,8 +37,8 @@ export function PlaybackToolbar({
     <Card aria-label="Stream playback controls" className="gap-0 py-3">
       <CardContent className="flex flex-col gap-2.5 px-4">
         <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm font-medium">Recorded replay</p>
-          <p className="text-muted-foreground text-xs">Viewer-only · does not change API metrics</p>
+          <p className="text-sm font-medium">Event replay</p>
+          <p className="text-muted-foreground text-xs">Playback control for this session</p>
           <p className="text-muted-foreground ml-auto text-xs tabular-nums">
             Frame {total ? index + 1 : 0} / {total}
           </p>

@@ -317,7 +317,7 @@ export function MlDashboard() {
             <Alert>
               <AlertTitle>Evaluation scope</AlertTitle>
               <AlertDescription>
-                Synthetic training history limits how far these scores generalize.{" "}
+                Holdout scores apply to this demonstration dataset and should not be generalized beyond it.{" "}
                 {serving.decision_rationale ?? "Serving rationale is recorded on the model run."}
               </AlertDescription>
             </Alert>

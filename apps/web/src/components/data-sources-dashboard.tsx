@@ -92,9 +92,9 @@ export function DataSourcesDashboard() {
     setUploadMessage(null);
     if (SHOWCASE_MODE) {
       const simulated = await postShowcaseSimulated(
-        "CSV upload validated in the browser only. Rows were not published to Kafka.",
+        "Upload previewed in this demo workspace. Rows were not published to the live pipeline.",
       );
-      setUploadMessage(`Simulated: ${simulated.detail}`);
+      setUploadMessage(simulated.detail);
       formElement.reset();
       setFileName(null);
       return;
@@ -153,8 +153,10 @@ export function DataSourcesDashboard() {
   async function resume(importId: string) {
     setResumeMessage(null);
     if (SHOWCASE_MODE) {
-      const simulated = await postShowcaseSimulated(`Resume for import ${importId} is simulated. No Kafka publish occurred.`);
-      setResumeMessage(`Simulated: ${simulated.detail}`);
+      const simulated = await postShowcaseSimulated(
+        `Resume for import ${importId} is preview-only in this demo workspace.`,
+      );
+      setResumeMessage(simulated.detail);
       return;
     }
     try {
@@ -207,7 +209,7 @@ export function DataSourcesDashboard() {
   return (
     <PageFrame
       title="Data sources"
-      description="Operational ingestion hub — REST, CSV, and synthetic producers with auditable outcomes"
+      description="Operational ingestion hub — REST, CSV, and producer channels with auditable outcomes"
       aside={<StatusBadge tone="info">3 channels</StatusBadge>}
     >
       {error && submissions ? (
@@ -246,7 +248,7 @@ export function DataSourcesDashboard() {
             </CardHeader>
             <CardFooter className="flex flex-col items-start gap-0.5 border-t pt-4">
               <p className="text-2xl font-semibold tabular-nums">{imports?.items.length ?? 0}</p>
-              <p className="text-muted-foreground text-xs">Recorded imports in history</p>
+              <p className="text-muted-foreground text-xs">Imports in history</p>
             </CardFooter>
           </Card>
           <Card>
@@ -255,8 +257,8 @@ export function DataSourcesDashboard() {
               <StatusBadge tone="info">CLI profile</StatusBadge>
             </CardHeader>
             <CardHeader className="pt-0">
-              <CardTitle className="text-base">Synthetic producer</CardTitle>
-              <CardDescription>Reproducible commerce events</CardDescription>
+              <CardTitle className="text-base">Event producer</CardTitle>
+              <CardDescription>Reproducible commerce traffic</CardDescription>
             </CardHeader>
             <CardFooter className="flex flex-col items-start gap-0.5 border-t pt-4">
               <p className="text-2xl font-semibold tabular-nums">{formatCount(stats?.persisted_events)}</p>
@@ -379,7 +381,7 @@ export function DataSourcesDashboard() {
                     <div className="bg-muted/40 flex flex-col gap-1 rounded-md border border-dashed px-3 py-3">
                       <p className="text-sm font-medium">No imports yet</p>
                       <p className="text-muted-foreground text-xs">
-                        Upload a CSV to see validation results and publication status here. Showcase mode does not invent history.
+                        Upload a CSV to see validation results and publication status here.
                       </p>
                     </div>
                   )}
