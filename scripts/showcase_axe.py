@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+from typing import Any
 import json
 import subprocess
 import time
@@ -57,7 +58,7 @@ def main() -> int:
         time.sleep(4)
         args.base_url = f"http://127.0.0.1:{port}/TITAN"
 
-    findings: list[dict] = []
+    findings: list[dict[str, Any]] = []
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch()
