@@ -443,3 +443,13 @@ table td code { font-size: var(--type-technical); }
   .streaming-tools select { width:100%; }
   .chart-empty { margin:10px 12px 14px; min-height:110px; padding:18px; }
 }
+
+.showcase-banner { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:0 16px 10px; padding:8px 12px; border:1px solid var(--border); background:var(--raised); border-radius:6px; font-size:11px; color:var(--secondary); }
+.showcase-banner a { color:#7dd3fc; font-weight:600; text-decoration:none; }
+.showcase-intro { flex-direction:column; align-items:flex-start; gap:8px; }
+.showcase-links { display:flex; flex-wrap:wrap; gap:12px; }
+.showcase-links a { color:#7dd3fc; font-size:11px; text-decoration:none; }
+.replay-controls { display:flex; flex-direction:column; gap:10px; }
+.replay-actions { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.replay-actions button, .replay-actions select { font-size:11px; }
+.monitoring-link-static { cursor:default; opacity:0.95; }

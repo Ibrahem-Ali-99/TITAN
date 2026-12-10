@@ -5,13 +5,15 @@ import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Bell, ChevronLeft, ChevronRight, Menu, Moon, RefreshCw, Search, Sun, X } from "lucide-react";
 
+import { ShowcaseBanner } from "@/components/showcase-banner";
 import { NAV_ITEMS, type NavItem } from "@/lib/navigation";
+import { SHOWCASE_MODE } from "@/lib/showcase";
 import { cn } from "@/lib/utils";
 
 const groups = [
   { label: "WORKSPACE", items: ["/", "/streaming", "/data-sources"] },
   { label: "DATA PLATFORM", items: ["/pipelines", "/warehouse", "/data-quality"] },
-  { label: "INTELLIGENCE", items: ["/monitoring", "/ml"] },
+  { label: "INTELLIGENCE", items: ["/monitoring", "/ml", "/evidence"] },
 ] as const;
 
 const THEME_STORAGE_KEY = "titan-theme";
@@ -92,7 +94,7 @@ export function Shell({ children }: { children: ReactNode }) {
             </div>
           ))}
         </nav>
-        <div className="environment"><span><i /> Local Environment</span><small>TITAN v0.2.0 · synthetic commerce dataset</small></div>
+        <div className="environment"><span><i /> {SHOWCASE_MODE ? "Public showcase" : "Local environment"}</span><small>{SHOWCASE_MODE ? "Recorded snapshot · synthetic commerce" : "TITAN v0.2.1 · synthetic commerce dataset"}</small></div>
       </aside>
       <main>
         <header>
@@ -103,13 +105,14 @@ export function Shell({ children }: { children: ReactNode }) {
               {query ? <div className="search-results">{matches.length ? matches.map((item) => <NavLink item={item} onNavigate={() => setQuery("")} key={item.href} />) : <span>No matching screens</span>}</div> : null}
             </div>
             <label className="time-range-control" title="Applies to observed activity charts only; snapshot metrics remain current"><span>Charts</span><select aria-label="Chart time range (observed activity charts only)" defaultValue="12h"><option>1h</option><option>12h</option><option>24h</option><option>7d</option><option>30d</option></select></label>
-            <span className="health-pill"><i /> Live data connected</span>
+            <span className="health-pill"><i /> {SHOWCASE_MODE ? "Recorded snapshot" : "Live data connected"}</span>
             <button className="icon-btn" title="Refresh current screen" aria-label="Refresh current screen" onClick={() => window.location.reload()}><RefreshCw className="icon" /></button>
             <button className="icon-btn" title={light ? "Use dark theme" : "Use light theme"} aria-label={light ? "Use dark theme" : "Use light theme"} aria-pressed={light} onClick={() => setLight((value) => !value)}>{light ? <Moon className="icon" /> : <Sun className="icon" />}</button>
             <button className="icon-btn notification" title="Notifications are read-only in this console" aria-label="Notifications"><Bell className="icon" /><i /></button>
             <span className="avatar" aria-label="Local operator">TA</span>
           </div>
         </header>
+        <ShowcaseBanner />
         <div className="content">{children}</div>
       </main>
     </div>

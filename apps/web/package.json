@@ -9,7 +9,9 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "node --experimental-strip-types --test src/lib/*.test.ts"
+    "test": "node --experimental-strip-types --test src/lib/*.test.ts src/lib/showcase.test.ts",
+    "build:showcase": "node showcase/build.mjs",
+    "test:showcase": "node --experimental-strip-types --test showcase/*.test.mjs"
   },
   "dependencies": {
     "@radix-ui/react-slot": "1.5.0",

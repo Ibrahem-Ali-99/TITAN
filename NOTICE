@@ -1,0 +1,6 @@
+TITAN
+Copyright 2026 Ibrahem Ali
+
+This product bundles open-source components documented in package manifests
+(apps/web/package.json, pyproject.toml, uv.lock). See repository documentation
+for runtime pin versions and third-party licenses.

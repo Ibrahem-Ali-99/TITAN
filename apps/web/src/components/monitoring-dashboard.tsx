@@ -5,7 +5,10 @@ import { ExternalLink, Info } from "lucide-react";
 
 import { DataTable, Empty, ErrorState, Kpi, LoadingState, PageHeader, Panel, StatusBadge, StatusPill, Td, TechnicalDetails, Th } from "@/components/ui/ops";
 import { RunDurationChart } from "@/components/ui/charts";
+import Link from "next/link";
+
 import { ApiError, getJson } from "@/lib/api";
+import { SHOWCASE_MODE } from "@/lib/showcase";
 import type { WarehouseStatus } from "@/lib/types";
 import { classifyIncident, matchLatest, platformHealth, summarizeIncidents, type Execution } from "@/lib/incidents";
 import { formatAge, formatDuration, formatUtc } from "@/lib/utils";
@@ -101,8 +104,18 @@ export function MonitoringDashboard() {
     <div className="monitoring-context">
       <div className="monitoring-policy"><Info size={17} aria-hidden /><div><b>How to read monitoring</b><span>Health is current, activity is recorded, and incidents are historical. Missing or stale metrics stay labeled unavailable rather than becoming zero.</span></div></div>
       <div className="monitoring-links" aria-label="Operational observability tools">
-        <a className="monitoring-link" href="http://localhost:3001" target="_blank" rel="noreferrer"><span><b>Grafana</b><small>Dashboards</small></span><ExternalLink size={15} aria-hidden /></a>
-        <a className="monitoring-link" href="http://localhost:9090" target="_blank" rel="noreferrer"><span><b>Prometheus</b><small>Metrics explorer</small></span><ExternalLink size={15} aria-hidden /></a>
+        {SHOWCASE_MODE ? (
+          <>
+            <div className="monitoring-link monitoring-link-static"><span><b>Recorded metrics</b><small>Snapshot from isolated stack</small></span></div>
+            <div className="monitoring-link monitoring-link-static"><span><b>/metrics latency fix</b><small>p50 119.4ms → 13.4ms (in-process)</small></span></div>
+            <Link className="monitoring-link" href="/evidence"><span><b>Evidence</b><small>Methodology &amp; limits</small></span><ExternalLink size={15} aria-hidden /></Link>
+          </>
+        ) : (
+          <>
+            <a className="monitoring-link" href="http://localhost:3001" target="_blank" rel="noreferrer"><span><b>Grafana</b><small>Dashboards</small></span><ExternalLink size={15} aria-hidden /></a>
+            <a className="monitoring-link" href="http://localhost:9090" target="_blank" rel="noreferrer"><span><b>Prometheus</b><small>Metrics explorer</small></span><ExternalLink size={15} aria-hidden /></a>
+          </>
+        )}
       </div>
     </div>
     <div className="monitoring-history">

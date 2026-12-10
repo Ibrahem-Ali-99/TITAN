@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "description": "GET endpoints required by the TITAN operations console and showcase evidence page.",
+  "endpoints": [
+    { "method": "GET", "path": "/health/ready" },
+    { "method": "GET", "path": "/api/v1/ingestion/stats" },
+    { "method": "GET", "path": "/api/v1/events/recent", "query": { "limit": 20 } },
+    { "method": "GET", "path": "/api/v1/events/recent", "query": { "limit": 100 } },
+    { "method": "GET", "path": "/api/v1/ingestion/quarantine", "query": { "limit": 50 } },
+    { "method": "GET", "path": "/api/v1/ingestion/replays", "query": { "limit": 20 } },
+    { "method": "GET", "path": "/api/v1/ingestion/submissions", "query": { "limit": 20 } },
+    { "method": "GET", "path": "/api/v1/ingestion/imports", "query": { "limit": 20 } },
+    { "method": "GET", "path": "/api/v1/lake/status" },
+    { "method": "GET", "path": "/api/v1/warehouse/status" },
+    { "method": "GET", "path": "/api/v1/quality/runs", "query": { "limit": 40 } },
+    { "method": "GET", "path": "/api/v1/quality/findings", "query": { "failed_only": false, "limit": 200 } },
+    { "method": "GET", "path": "/api/v1/quality/runs", "query": { "limit": 30 } },
+    { "method": "GET", "path": "/api/v1/ml/models", "query": { "limit": 8 } },
+    { "method": "GET", "path": "/api/v1/ml/forecasts", "query": { "kind": "one_step_evaluation", "limit": 200 } },
+    { "method": "GET", "path": "/api/v1/ml/forecasts", "query": { "kind": "forecast", "limit": 200 } },
+    { "method": "GET", "path": "/api/v1/ml/anomalies", "query": { "flagged_only": true, "limit": 20 } },
+    { "method": "GET", "path": "/api/v1/monitoring/overview" },
+    { "method": "GET", "path": "/api/v1/monitoring/runs", "query": { "limit": 30 } },
+    { "method": "GET", "path": "/api/v1/monitoring/jobs" },
+    {
+      "method": "GET",
+      "path": "/api/v1/analytics/revenue",
+      "queryVariants": [
+        { "grain": "day", "currency": "EUR", "limit": 60 },
+        { "grain": "day", "currency": "GBP", "limit": 60 },
+        { "grain": "day", "currency": "USD", "limit": 60 },
+        { "grain": "hour", "currency": "EUR", "limit": 168 },
+        { "grain": "hour", "currency": "GBP", "limit": 168 },
+        { "grain": "hour", "currency": "USD", "limit": 168 }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/api/v1/analytics/products",
+      "queryVariants": [
+        { "currency": "EUR", "limit": 12 },
+        { "currency": "GBP", "limit": 12 },
+        { "currency": "USD", "limit": 12 }
+      ]
+    }
+  ],
+  "dynamic": [
+    {
+      "description": "CSV import detail rows for each import id returned by /api/v1/ingestion/imports",
+      "method": "GET",
+      "pathTemplate": "/api/v1/ingestion/imports/{import_id}"
+    }
+  ]
+}

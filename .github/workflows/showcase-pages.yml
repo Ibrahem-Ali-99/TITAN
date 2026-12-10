@@ -1,0 +1,64 @@
+name: showcase-pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: showcase-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: "26.13.1"
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run test:showcase
+      - name: Build the static showcase
+        run: npm run build:showcase
+        env:
+          SHOWCASE_BASE_PATH: /${{ github.event.repository.name }}
+      - uses: astral-sh/setup-uv@1971c14cd5ee7366d3651b29c2f35cddc9266ffa # v7
+      - name: Secret scan (fixtures and tracked sources)
+        run: uv run python scripts/scan_secrets.py
+        working-directory: ${{ github.workspace }}
+      - name: Verify static export routes
+        run: |
+          test -f .showcase/out/index.html
+          test -f .showcase/out/evidence/index.html
+          test -f .showcase/out/showcase/snapshot.json
+          test -d .showcase/out/_next
+        working-directory: apps/web
+      - run: uvx --from pip-audit==2.10.1 pip-audit || true
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: apps/web/.showcase/out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

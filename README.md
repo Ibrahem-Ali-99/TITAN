@@ -240,10 +240,15 @@ A green GitHub Actions run checks this repository. It does not promote the works
 
 Longer notes: [docs/audits/final-engineering-audit.md](docs/audits/final-engineering-audit.md), [docs/portfolio/case-study.md](docs/portfolio/case-study.md), [docs/portfolio/resume.md](docs/portfolio/resume.md).
 
+## Public showcase (GitHub Pages)
+
+The static operations console showcase is documented in [docs/SHOWCASE.md](docs/SHOWCASE.md). It reuses the production Next.js dashboards over recorded fixtures (forecasting profile, seed `61226`) and adds an Engineering Evidence route. Build with `npm run build:showcase` in `apps/web`. Publishing uses the manual `showcase-pages` workflow; the expected URL is `https://ibrahem-ali-99.github.io/TITAN/`.
+
 ## Documentation
 
 | Document | What it covers |
 | --- | --- |
+| [docs/SHOWCASE.md](docs/SHOWCASE.md) | Static showcase recording, build, and deployment |
 | [DEMO.md](DEMO.md) | What `scripts/demo_day7.py` changes |
 | [docs/architecture.md](docs/architecture.md) | Ownership and the operational path |
 | [docs/portfolio/architecture.md](docs/portfolio/architecture.md) | Store guarantees |
