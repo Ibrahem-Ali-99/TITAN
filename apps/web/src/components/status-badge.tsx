@@ -22,10 +22,19 @@ export function statusToneFromState(value: string | null | undefined): StatusTon
   if (["warn", "warning", "quarantined", "review", "pending", "running", "conflict", "duplicate"].some((token) => normalized.includes(token))) {
     return "warn";
   }
-  if (["fail", "failed", "error", "critical", "bad", "unhealthy", "rejected"].some((token) => normalized.includes(token))) {
+  if (["fail", "failed", "error", "bad", "unhealthy", "rejected"].some((token) => normalized.includes(token))) {
     return "bad";
   }
   return "info";
+}
+
+/** Severity is independent of execution status (passed/failed). */
+export function severityToneFromLevel(value: string | null | undefined): StatusTone {
+  const normalized = (value ?? "").trim().toLowerCase();
+  if (normalized === "critical") return "bad";
+  if (normalized === "major") return "warn";
+  if (normalized === "informational" || normalized === "info") return "info";
+  return "neutral";
 }
 
 export function StatusBadge({

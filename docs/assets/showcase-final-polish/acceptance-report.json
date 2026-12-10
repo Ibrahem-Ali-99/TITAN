@@ -1,0 +1,190 @@
+{
+  "generated_at": "2026-12-10T19:34:16.682927+00:00",
+  "base_url": "http://127.0.0.1:49495/TITAN",
+  "routes": {
+    "overview:dark": {
+      "h1": "Overview",
+      "axe_violations": [],
+      "overflow": false
+    },
+    "streaming:dark": {
+      "h1": "Streaming",
+      "axe_violations": [],
+      "overflow": false
+    },
+    "data-sources:dark": {
+      "h1": "Data sources",
+      "axe_violations": [],
+      "overflow": false
+    },
+    "pipelines:dark": {
+      "h1": "Pipelines",
+      "axe_violations": [],
+      "overflow": false
+    },
+    "warehouse:dark": {
+      "h1": "Warehouse analytics",
+      "axe_violations": [],
+      "overflow": false
+    },
+    "data-quality:dark": {
+      "h1": "Data quality",
+      "axe_violations": [],
+      "overflow": false
+    },
+    "monitoring:dark": {
+      "h1": "Monitoring",
+      "axe_violations": [],
+      "overflow": false
+    },
+    "ml:dark": {
+      "h1": "Machine learning",
+      "axe_violations": [],
+      "overflow": false
+    },
+    "evidence:dark": {
+      "h1": "Engineering evidence",
+      "axe_violations": [],
+      "overflow": false
+    },
+    "overview:light": {
+      "h1": "Overview",
+      "axe_violations": [],
+      "overflow": false
+    },
+    "streaming:light": {
+      "h1": "Streaming",
+      "axe_violations": [],
+      "overflow": false
+    },
+    "data-sources:light": {
+      "h1": "Data sources",
+      "axe_violations": [],
+      "overflow": false
+    },
+    "pipelines:light": {
+      "h1": "Pipelines",
+      "axe_violations": [],
+      "overflow": false
+    },
+    "warehouse:light": {
+      "h1": "Warehouse analytics",
+      "axe_violations": [],
+      "overflow": false
+    },
+    "data-quality:light": {
+      "h1": "Data quality",
+      "axe_violations": [],
+      "overflow": false
+    },
+    "monitoring:light": {
+      "h1": "Monitoring",
+      "axe_violations": [],
+      "overflow": false
+    },
+    "ml:light": {
+      "h1": "Machine learning",
+      "axe_violations": [],
+      "overflow": false
+    },
+    "evidence:light": {
+      "h1": "Engineering evidence",
+      "axe_violations": [],
+      "overflow": false
+    },
+    "data-quality:mobile": {
+      "overflow": false
+    },
+    "evidence:mobile": {
+      "overflow": false
+    }
+  },
+  "theme": {
+    "first_visit": {
+      "hasDarkClass": true,
+      "stored": null,
+      "colorScheme": "dark"
+    },
+    "persist_light": {
+      "after_nav_is_dark": false,
+      "after_reload": {
+        "hasDarkClass": false,
+        "stored": "light"
+      }
+    }
+  },
+  "data_quality": {
+    "hasValidationChecks": true,
+    "hasValidationFindings": false,
+    "hasWarehouseOrderItems": true,
+    "hasWhOrderItems": false,
+    "hasBlockingIfFailed": true,
+    "hasPassed": true,
+    "hasBlocksPublicationOnPassed": false,
+    "passed_rows_blocking_label": [
+      [
+        "Passed",
+        "Informational"
+      ],
+      [
+        "Passed",
+        "Informational"
+      ],
+      [
+        "Passed",
+        "Informational"
+      ],
+      [
+        "Passed",
+        "Blocking if failed",
+        "Major"
+      ],
+      [
+        "Passed",
+        "Blocking if failed",
+        "Critical"
+      ],
+      [
+        "Passed",
+        "Blocking if failed",
+        "Critical"
+      ],
+      [
+        "Passed",
+        "Blocking if failed",
+        "Major"
+      ],
+      [
+        "Passed",
+        "Blocking if failed",
+        "Critical"
+      ],
+      [
+        "Passed",
+        "Blocking if failed",
+        "Critical"
+      ]
+    ]
+  },
+  "interactive": {
+    "dq_evidence_expanded": "docs/assets/showcase-final-polish/data-quality-evidence-expanded-dark-1440x900.png",
+    "dq_evidence_expanded_light": "docs/assets/showcase-final-polish/data-quality-evidence-expanded-light-1440x900.png",
+    "evidence_expanded": "docs/assets/showcase-final-polish/evidence-expanded-dark-1440x900.png",
+    "overview_dropdown_dark": "docs/assets/showcase-final-polish/overview-dropdown-dark-1440x900.png"
+  },
+  "console_errors": [],
+  "bad_requests": [],
+  "screenshots": [
+    "docs/assets/showcase-final-polish/data-quality-dark-1440x900.png",
+    "docs/assets/showcase-final-polish/data-quality-dark-1440x900-full.png",
+    "docs/assets/showcase-final-polish/evidence-dark-1440x900.png",
+    "docs/assets/showcase-final-polish/evidence-dark-1440x900-full.png",
+    "docs/assets/showcase-final-polish/data-quality-light-1440x900.png",
+    "docs/assets/showcase-final-polish/data-quality-light-1440x900-full.png",
+    "docs/assets/showcase-final-polish/evidence-light-1440x900.png",
+    "docs/assets/showcase-final-polish/evidence-light-1440x900-full.png",
+    "docs/assets/showcase-final-polish/data-quality-dark-390x844.png",
+    "docs/assets/showcase-final-polish/evidence-dark-390x844.png"
+  ],
+  "unresolved_axe": {}
+}
