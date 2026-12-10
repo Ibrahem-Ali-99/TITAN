@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { PageFrame, PageSection } from "@/components/page-frame";
-import { StatusBadge, statusToneFromState } from "@/components/status-badge";
+import { StatusBadge, severityToneFromLevel } from "@/components/status-badge";
 import {
   Accordion,
   AccordionContent,
@@ -238,52 +238,70 @@ export function QualityDashboard() {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Check</TableHead>
-                      <TableHead>Dataset</TableHead>
-                      <TableHead>Result</TableHead>
-                      <TableHead>Severity</TableHead>
+                      <TableHead className="min-w-[14rem]">Check</TableHead>
+                      <TableHead className="min-w-[10rem]">Dataset</TableHead>
+                      <TableHead className="w-[9.5rem]">Result</TableHead>
+                      <TableHead className="w-[8rem]">Severity</TableHead>
                       <TableHead className="min-w-[12rem]">Evidence</TableHead>
-                      <TableHead className="w-[8rem]">Details</TableHead>
+                      <TableHead className="w-[7rem]">Details</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {inspectedFindings.map((finding) => (
-                      <TableRow key={finding.id}>
-                        <TableCell>
-                          <p className="font-medium">{humanizeRule(finding.check_id)}</p>
-                          <p className="text-muted-foreground text-xs">{humanizeType(finding.check_type)}</p>
+                      <TableRow key={finding.id} className="align-top">
+                        <TableCell className="py-3">
+                          <p className="leading-snug font-medium">{humanizeRule(finding.check_id)}</p>
+                          <p className="text-muted-foreground mt-0.5 text-xs leading-snug">
+                            {humanizeType(finding.check_type)}
+                          </p>
                         </TableCell>
-                        <TableCell>{formatDatasetLabel(finding.dataset)}</TableCell>
-                        <TableCell>
-                          <div className="flex flex-col gap-1">
-                            <StatusBadge tone={finding.passed ? "ok" : "bad"}>
+                        <TableCell className="py-3 text-sm leading-snug">
+                          {formatDatasetLabel(finding.dataset)}
+                        </TableCell>
+                        <TableCell className="py-3">
+                          <div className="flex flex-col items-start gap-1.5">
+                            <StatusBadge
+                              tone={finding.passed ? "ok" : "bad"}
+                              className="h-5 px-2 text-[11px] leading-none"
+                            >
                               {finding.passed ? "Passed" : "Failed"}
                             </StatusBadge>
-                            {finding.blocks_publication ? (
-                              <StatusBadge tone="bad" className="w-fit text-[10px]">
+                            {finding.passed && finding.blocks_publication ? (
+                              <StatusBadge
+                                tone="neutral"
+                                className="h-5 px-2 text-[11px] leading-none font-normal"
+                              >
+                                Blocking if failed
+                              </StatusBadge>
+                            ) : null}
+                            {!finding.passed && finding.blocks_publication ? (
+                              <StatusBadge
+                                tone="bad"
+                                className="h-5 px-2 text-[11px] leading-none"
+                              >
                                 Blocks publication
                               </StatusBadge>
                             ) : null}
                           </div>
                         </TableCell>
-                        <TableCell>
-                          <StatusBadge tone={statusToneFromState(finding.severity)}>
+                        <TableCell className="py-3">
+                          <StatusBadge
+                            tone={severityToneFromLevel(finding.severity)}
+                            className="h-5 px-2 text-[11px] leading-none"
+                          >
                             {formatSeverityLabel(finding.severity)}
                           </StatusBadge>
                         </TableCell>
-                        <TableCell
-                          className="text-muted-foreground max-w-xs text-xs"
-                          title={`${formatEvidence(finding.observed)} · ${formatEvidence(finding.expected)}`}
-                        >
+                        <TableCell className="text-muted-foreground py-3 text-xs leading-snug">
                           {summarizeFinding(finding)}
                         </TableCell>
-                        <TableCell>
+                        <TableCell className="py-3">
                           <Accordion type="single" collapsible>
                             <AccordionItem value={`evidence-${finding.id}`} className="border-0">
                               <AccordionTrigger className="py-1 text-xs hover:no-underline">
                                 Evidence
                               </AccordionTrigger>
-                              <AccordionContent className="text-muted-foreground space-y-1 text-xs">
+                              <AccordionContent className="text-muted-foreground space-y-2 text-xs">
                                 <p>{finding.detail || "No explanation recorded."}</p>
                                 <p>
                                   Rule ID: <code className="font-mono">{finding.check_id}</code>
@@ -292,14 +310,17 @@ export function QualityDashboard() {
                                   Dataset: <code className="font-mono">{finding.dataset}</code>
                                 </p>
                                 <p>
-                                  Business ID: <code className="font-mono">{finding.business_id ?? "—"}</code>
+                                  Business ID:{" "}
+                                  <code className="font-mono">{finding.business_id ?? "—"}</code>
                                 </p>
-                                <p>
-                                  Observed: <code className="font-mono">{formatEvidence(finding.observed)}</code>
-                                </p>
-                                <p>
-                                  Expected: <code className="font-mono">{formatEvidence(finding.expected)}</code>
-                                </p>
+                                <div>
+                                  <p className="mb-1">Observed</p>
+                                  <EvidenceBlock value={finding.observed} />
+                                </div>
+                                <div>
+                                  <p className="mb-1">Expected</p>
+                                  <EvidenceBlock value={finding.expected} />
+                                </div>
                               </AccordionContent>
                             </AccordionItem>
                           </Accordion>
@@ -467,24 +488,53 @@ function humanizeRule(value: string) {
   const known: Record<string, string> = {
     "orders.revenue_matches_lines": "Order revenue matches line items",
     "orders.order_items_exist": "Every accepted order has order lines",
+    "orders.silver_clickhouse_revenue": "Silver and ClickHouse revenue agree",
+    "orders.currency": "Order currency is supported",
+    "orders.unique_order_id": "Order IDs are unique",
     "payments.matched_order_exists": "Payments reference an accepted order",
+    "items.positive_quantity": "Order item quantities are positive",
+    "freshness.event_age_days": "Event age within freshness window",
+    "freshness.warehouse_publication_age_seconds": "Warehouse publication freshness",
+    "reconciliation.postgres_accepted_orders": "PostgreSQL accepted-order reconciliation",
   };
-  return known[value] ?? value.replaceAll(".", " · ").replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
+  return (
+    known[value] ??
+    value
+      .replaceAll(".", " · ")
+      .replaceAll("_", " ")
+      .replace(/\b\w/g, (letter) => letter.toUpperCase())
+  );
 }
 
 function humanizeType(value: string) {
   return value.replaceAll("_", " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }
 
+function EvidenceBlock({ value }: { value: string }) {
+  const currency = parseCurrencyEvidence(value);
+  if (currency) {
+    return (
+      <ul className="font-mono space-y-0.5">
+        {CURRENCY_ORDER.map((code) => (
+          <li key={code}>
+            {code} {formatCurrencyAmount(currency[code])}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  return <code className="font-mono break-all">{formatEvidence(value)}</code>;
+}
+
 function formatEvidence(value: string) {
   const currency = parseCurrencyEvidence(value);
-  if (currency) return formatCurrencyEvidence(currency);
+  if (currency) return formatCurrencyEvidenceLines(currency).join("\n");
   try {
     const parsed: unknown = JSON.parse(value);
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
       return Object.entries(parsed as Record<string, unknown>)
         .map(([key, item]) => `${key}: ${String(item)}`)
-        .join(" · ");
+        .join("\n");
     }
   } catch {
     /* plain scalar evidence */
@@ -496,19 +546,39 @@ function summarizeFinding(finding: Finding) {
   const currency = parseCurrencyEvidence(finding.observed);
   if (currency) {
     const expected = parseCurrencyEvidence(finding.expected);
-    const matched = expected && formatCurrencyEvidence(expected) === formatCurrencyEvidence(currency);
-    return `${matched ? "Matched" : "Variance"} · ${formatCurrencyEvidence(currency)}`;
+    const matched =
+      expected &&
+      CURRENCY_ORDER.every((code) => expected[code] === currency[code]);
+    return (
+      <div className="space-y-1">
+        <p className="text-foreground/80 font-medium">
+          {matched ? "Matched by currency" : "Variance by currency"}
+        </p>
+        <ul className="font-mono space-y-0.5">
+          {CURRENCY_ORDER.map((code) => (
+            <li key={code}>
+              {code} {formatCurrencyAmount(currency[code])}
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
   }
   const observed = Number(finding.observed);
   if (Number.isFinite(observed)) {
-    if (finding.check_id === "freshness.event_age_days") return `${observed} day${observed === 1 ? "" : "s"} old`;
-    if (finding.check_id === "freshness.warehouse_publication_age_seconds")
+    if (finding.check_id === "freshness.event_age_days") {
+      return `${observed} day${observed === 1 ? "" : "s"} old`;
+    }
+    if (finding.check_id === "freshness.warehouse_publication_age_seconds") {
       return `${formatDurationSeconds(observed)} since publish`;
+    }
     if (observed === 0 && finding.passed) return "Matched · no variance";
     return `${finding.passed ? "Matched" : "Observed"} · ${finding.observed}`;
   }
   return formatEvidence(finding.observed).slice(0, 90);
 }
+
+const CURRENCY_ORDER = ["EUR", "GBP", "USD"] as const;
 
 function parseCurrencyEvidence(value: string): Record<string, string> | null {
   const match = value.match(
@@ -517,8 +587,17 @@ function parseCurrencyEvidence(value: string): Record<string, string> | null {
   return match ? { EUR: match[1], GBP: match[2], USD: match[3] } : null;
 }
 
-function formatCurrencyEvidence(value: Record<string, string>) {
-  return `EUR ${value.EUR} · GBP ${value.GBP} · USD ${value.USD}`;
+function formatCurrencyAmount(value: string) {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return value;
+  return amount.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+function formatCurrencyEvidenceLines(value: Record<string, string>) {
+  return CURRENCY_ORDER.map((code) => `${code} ${formatCurrencyAmount(value[code])}`);
 }
 
 function formatDurationSeconds(seconds: number) {

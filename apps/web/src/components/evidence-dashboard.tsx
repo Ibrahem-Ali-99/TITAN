@@ -30,6 +30,7 @@ type EvidenceRow = {
 const MONITOR_BEFORE_MS = 119.4;
 const MONITOR_AFTER_MS = 13.4;
 const MONITOR_RATIO = MONITOR_AFTER_MS / MONITOR_BEFORE_MS;
+const MONITOR_REDUCTION_PCT = (((MONITOR_BEFORE_MS - MONITOR_AFTER_MS) / MONITOR_BEFORE_MS) * 100).toFixed(1);
 
 const EVIDENCE_ROWS: EvidenceRow[] = [
   {
@@ -154,9 +155,6 @@ const ARCHITECTURE_RELIABILITY_IDS = [
   "quality-gate",
   "pg-ch-recon",
   "dr-drills",
-  "warehouse-publication",
-  "sustained-ingest",
-  "producer-acks",
 ] as const;
 
 const REPRODUCIBILITY_IDS = [
@@ -168,9 +166,17 @@ const REPRODUCIBILITY_IDS = [
   "dr-drills",
 ] as const;
 
-const rowsById = Object.fromEntries(EVIDENCE_ROWS.map((row) => [row.id, row])) as Record<string, EvidenceRow>;
+const rowsById = Object.fromEntries(EVIDENCE_ROWS.map((row) => [row.id, row])) as Record<
+  string,
+  EvidenceRow
+>;
 
-const FEATURED_IDS = ["producer-acks", "metrics-scrape", "sustained-ingest", "warehouse-publication"] as const;
+const FEATURED_IDS = [
+  "producer-acks",
+  "metrics-scrape",
+  "sustained-ingest",
+  "warehouse-publication",
+] as const;
 
 function githubSourceUrl(source: string) {
   const primary = source.split("·")[0].trim();
@@ -179,32 +185,41 @@ function githubSourceUrl(source: string) {
 
 function MonitoringLatencyCompare() {
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle>Monitoring scrape latency (p50)</CardTitle>
-        <CardDescription>In-process /metrics wall time before and after collector offload</CardDescription>
+    <Card className="gap-0 py-0">
+      <CardHeader className="gap-1 px-5 pt-5 pb-3">
+        <CardTitle className="text-base">Monitoring scrape latency (p50)</CardTitle>
+        <CardDescription>
+          In-process /metrics wall time before and after collector offload
+        </CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-3">
-        <div className="flex flex-col gap-2.5">
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="w-28 shrink-0 text-sm">Before</span>
-            <div className="bg-muted h-3 min-w-0 flex-1 overflow-hidden rounded-full">
-              <div className="bg-amber-500/80 h-full w-full rounded-full" />
+      <CardContent className="flex flex-col gap-4 px-5 pb-5">
+        <div className="flex flex-col gap-3">
+          <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_5.5rem] items-center gap-3">
+            <span className="text-muted-foreground text-sm">Before</span>
+            <div className="bg-muted h-3.5 min-w-0 overflow-hidden rounded-full">
+              <div className="bg-amber-500/85 h-full w-full rounded-full" />
             </div>
-            <strong className="font-mono text-sm tabular-nums">{MONITOR_BEFORE_MS} ms</strong>
+            <strong className="font-mono text-right text-sm tabular-nums">
+              {MONITOR_BEFORE_MS} ms
+            </strong>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="w-28 shrink-0 text-sm">After</span>
-            <div className="bg-muted h-3 min-w-0 flex-1 overflow-hidden rounded-full">
+          <div className="grid grid-cols-[4.5rem_minmax(0,1fr)_5.5rem] items-center gap-3">
+            <span className="text-muted-foreground text-sm">After</span>
+            <div className="bg-muted h-3.5 min-w-0 overflow-hidden rounded-full">
               <div
-                className="bg-emerald-500/80 h-full rounded-full"
+                className="bg-emerald-500/85 h-full rounded-full"
                 style={{ width: `${MONITOR_RATIO * 100}%` }}
               />
             </div>
-            <strong className="font-mono text-sm tabular-nums">{MONITOR_AFTER_MS} ms</strong>
+            <strong className="font-mono text-right text-sm tabular-nums">
+              {MONITOR_AFTER_MS} ms
+            </strong>
           </div>
         </div>
-        <p className="text-muted-foreground text-xs">≈88.8% reduction · observability collection only</p>
+        <p className="text-muted-foreground text-xs">
+          ≈{MONITOR_REDUCTION_PCT}% reduction · observability collection only — not user-facing API
+          latency
+        </p>
       </CardContent>
     </Card>
   );
@@ -212,13 +227,17 @@ function MonitoringLatencyCompare() {
 
 function AchievementCard({ row }: { row: EvidenceRow }) {
   return (
-    <Card className="h-full gap-3 py-4">
-      <CardHeader className="gap-1.5 px-4">
-        <CardDescription>{row.title}</CardDescription>
-        <CardTitle className="font-mono text-xl leading-tight font-semibold tracking-tight sm:text-2xl">
+    <Card className="h-full min-h-[9.5rem] gap-0 py-0">
+      <CardHeader className="flex h-full flex-col gap-3 px-5 py-5">
+        <CardDescription className="text-xs leading-snug font-medium tracking-wide uppercase">
+          {row.title}
+        </CardDescription>
+        <CardTitle className="font-mono text-2xl leading-none font-semibold tracking-tight tabular-nums sm:text-[1.65rem]">
           {row.primary}
         </CardTitle>
-        {row.secondary ? <p className="text-muted-foreground text-xs">{row.secondary}</p> : null}
+        {row.secondary ? (
+          <p className="text-muted-foreground mt-auto text-xs leading-snug">{row.secondary}</p>
+        ) : null}
       </CardHeader>
     </Card>
   );
@@ -227,17 +246,19 @@ function AchievementCard({ row }: { row: EvidenceRow }) {
 function EvidenceDetailAccordion({ row }: { row: EvidenceRow }) {
   return (
     <AccordionItem value={row.id}>
-      <AccordionTrigger className="text-left text-sm">
-        <span className="flex flex-col gap-0.5 pr-2 text-left">
-          <span>{row.title}</span>
-          <span className="text-muted-foreground font-mono text-xs font-normal">{row.headline}</span>
+      <AccordionTrigger className="py-3.5 text-left text-sm hover:no-underline">
+        <span className="flex min-w-0 flex-col gap-1 pr-3 text-left">
+          <span className="font-medium">{row.title}</span>
+          <span className="text-muted-foreground font-mono text-xs font-normal tabular-nums">
+            {row.headline}
+          </span>
         </span>
       </AccordionTrigger>
-      <AccordionContent className="flex flex-col gap-2 text-sm">
+      <AccordionContent className="flex flex-col gap-2.5 pb-4 text-sm">
         <p>{row.measured}</p>
-        <p className="text-muted-foreground">{row.workload}</p>
-        <p className="text-muted-foreground italic">Limits: {row.limits}</p>
-        <p>
+        <p className="text-muted-foreground text-xs">{row.workload}</p>
+        <p className="text-muted-foreground text-xs italic">Limits: {row.limits}</p>
+        <p className="text-xs">
           Source:{" "}
           <Link
             className="text-primary inline-flex items-center gap-1 underline-offset-4 hover:underline"
@@ -245,13 +266,16 @@ function EvidenceDetailAccordion({ row }: { row: EvidenceRow }) {
             target="_blank"
             rel="noreferrer"
           >
-            <span className="font-mono text-xs">{row.source}</span>
+            <span className="font-mono">{row.source}</span>
             <ExternalLink className="size-3.5" aria-hidden />
           </Link>
         </p>
         {row.reproduce ? (
-          <p>
-            Reproduce: <code className="bg-muted rounded px-1.5 py-0.5 text-xs">{row.reproduce}</code>
+          <p className="text-xs">
+            Reproduce:{" "}
+            <code className="bg-muted rounded px-1.5 py-0.5 font-mono text-[11px]">
+              {row.reproduce}
+            </code>
           </p>
         ) : null}
       </AccordionContent>
@@ -267,10 +291,10 @@ export function EvidenceDashboard() {
   return (
     <PageFrame
       title="Engineering evidence"
-      description="Repository-measured outcomes with explicit limits — achievements first, methodology in expandable details."
+      description="Measured repository outcomes first. Methodology, limits, and reproduction stay in expandable details."
       aside={<StatusBadge tone="info">Verified artefacts</StatusBadge>}
     >
-      <PageSection className="flex flex-col gap-5">
+      <PageSection className="flex flex-col gap-6">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           {featured.map((row) => (
             <AchievementCard key={row.id} row={row} />
@@ -280,15 +304,19 @@ export function EvidenceDashboard() {
         <MonitoringLatencyCompare />
 
         <section aria-labelledby="evidence-architecture-title" className="flex flex-col gap-3">
-          <div>
+          <div className="space-y-1">
             <h2 className="text-lg font-semibold tracking-tight" id="evidence-architecture-title">
               Architecture &amp; reliability
             </h2>
             <p className="text-muted-foreground text-sm">
-              Methodology, limits, and sources for recovery, gates, and reconciliation evidence.
+              Recovery, gates, and reconciliation — expand a row for limits and sources.
             </p>
           </div>
-          <Accordion type="multiple" className="rounded-lg border px-4" defaultValue={["spark-recovery"]}>
+          <Accordion
+            type="multiple"
+            className="border-border rounded-xl border px-4"
+            defaultValue={["spark-recovery"]}
+          >
             {architectureRows.map((row) => (
               <EvidenceDetailAccordion key={row.id} row={row} />
             ))}
@@ -296,34 +324,48 @@ export function EvidenceDashboard() {
         </section>
 
         <section aria-labelledby="evidence-repro-title" className="flex flex-col gap-3">
-          <div>
+          <div className="space-y-1">
             <h2 className="text-lg font-semibold tracking-tight" id="evidence-repro-title">
               Reproducibility
             </h2>
             <p className="text-muted-foreground text-sm">
-              Commands and CI workflows for isolated stacks. Green CI does not certify production deployment.
+              Commands and CI workflows for isolated stacks. Green CI does not certify production
+              deployment.
             </p>
           </div>
-          <Accordion type="multiple" className="rounded-lg border px-4">
+          <Accordion type="multiple" className="border-border rounded-xl border px-4">
             {reproducibilityRows.map((row) => (
               <EvidenceDetailAccordion key={row.id} row={row} />
             ))}
           </Accordion>
         </section>
 
-        <Card>
-          <CardHeader className="pb-2">
-            <CardTitle className="text-base">Full evidence catalogue</CardTitle>
-            <CardDescription>All recorded outcomes — exact headlines preserved</CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-2 sm:grid-cols-2">
+        <section aria-labelledby="evidence-catalogue-title" className="flex flex-col gap-3">
+          <div className="space-y-1">
+            <h2 className="text-lg font-semibold tracking-tight" id="evidence-catalogue-title">
+              Full evidence catalogue
+            </h2>
+            <p className="text-muted-foreground text-sm">
+              Exact headlines preserved for every recorded outcome.
+            </p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
             {EVIDENCE_ROWS.map((row) => (
-              <div className="border-border flex flex-col gap-1 rounded-lg border p-3" key={row.id}>
-                <p className="text-sm font-medium">{row.title}</p>
-                <p className="font-mono text-sm font-semibold">{row.primary}</p>
-                <p className="text-muted-foreground font-mono text-[11px]">{row.headline}</p>
+              <div
+                className="border-border bg-card flex min-h-[7.5rem] flex-col gap-2 rounded-xl border p-4"
+                key={row.id}
+              >
+                <p className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
+                  {row.title}
+                </p>
+                <p className="font-mono text-lg leading-tight font-semibold tabular-nums">
+                  {row.primary}
+                </p>
+                <p className="text-muted-foreground font-mono text-[11px] leading-snug">
+                  {row.headline}
+                </p>
                 <Link
-                  className="text-primary mt-1 inline-flex items-center gap-1 text-xs underline-offset-4 hover:underline"
+                  className="text-primary mt-auto inline-flex items-center gap-1 pt-1 text-xs underline-offset-4 hover:underline"
                   href={githubSourceUrl(row.source)}
                   target="_blank"
                   rel="noreferrer"
@@ -333,8 +375,8 @@ export function EvidenceDashboard() {
                 </Link>
               </div>
             ))}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       </PageSection>
     </PageFrame>
   );

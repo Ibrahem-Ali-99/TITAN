@@ -81,8 +81,15 @@ export function formatShortId(value: string | null | undefined, visible = 10): s
 const DATASET_LABELS: Record<string, string> = {
   wh_active: "Warehouse serving",
   wh_orders: "Warehouse orders",
+  wh_order_items: "Warehouse order items",
   wh_payments: "Warehouse payments",
   commerce_events: "Commerce events",
+};
+
+const SEVERITY_LABELS: Record<string, string> = {
+  informational: "Informational",
+  major: "Major",
+  critical: "Critical",
 };
 
 export function formatDatasetLabel(value: string): string {
@@ -92,6 +99,8 @@ export function formatDatasetLabel(value: string): string {
 }
 
 export function formatSeverityLabel(value: string): string {
+  const normalized = value.trim().toLowerCase();
+  if (SEVERITY_LABELS[normalized]) return SEVERITY_LABELS[normalized];
   return formatIdentifier(value);
 }
 

@@ -16,8 +16,8 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full" suppressHydrationWarning>
-      <body className="min-h-full">
+    <html lang="en" className="dark h-full" suppressHydrationWarning>
+      <body className="bg-background min-h-full">
         <ThemeProvider>
           <TooltipProvider>
             <DashboardShell>{children}</DashboardShell>
