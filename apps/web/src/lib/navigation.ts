@@ -2,6 +2,7 @@ import {
   Activity,
   Brain,
   Database,
+  FileText,
   Gauge,
   GitBranch,
   Radio,
@@ -74,5 +75,12 @@ export const NAV_ITEMS: NavItem[] = [
     icon: Activity,
     available: true,
     summary: "Pipeline history, freshness, and ingestion-consumer lag.",
+  },
+  {
+    href: "/evidence",
+    label: "Evidence",
+    icon: FileText,
+    available: true,
+    summary: "Measured benchmarks, recovery drills, and reproduction commands.",
   },
 ];

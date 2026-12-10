@@ -1,0 +1,19 @@
+{
+  "source_commit": "a6be78920b9a5c6329ea9b805dd4b8985899d562",
+  "recorded_at": "2026-12-10T11:06:21.131207+00:00",
+  "dataset": {
+    "profile": "forecasting",
+    "history_days": 42,
+    "seed": 61226
+  },
+  "publication": {
+    "warehouse_publication_id": "03f56445-72ae-4058-8a5c-53d05fb4438a",
+    "silver_publication_id": "f6c1ec25-1698-459f-a2df-d04da8ea6a8d",
+    "ready": true
+  },
+  "methodology": "Isolated Compose project with synthetic forecasting profile; Bronze/Silver Spark availableNow; titan_warehouse and titan_ml; GET responses captured from live API; event-replay.jsonl from PostgreSQL commerce_events.",
+  "fixture_hashes": {
+    "snapshot_sha256": "405809257739e46ad3e9f7d8990f87f4e5e4548663b8175bcc19ed4af565e956",
+    "replay_sha256": "02242431cdc865ea2ac7cc276ac8603d865a13574a48b672d27c5ec2e89b7dc0"
+  }
+}

@@ -19,7 +19,10 @@ import {
   TechnicalDetails,
   Th,
 } from "@/components/ui/ops";
-import { ApiError, getJson } from "@/lib/api";
+import Link from "next/link";
+
+import { ApiError, getJson, healthReadyPath } from "@/lib/api";
+import { loadShowcaseManifest, SHOWCASE_MODE, refreshIntervalMs } from "@/lib/showcase";
 import type { HealthReady, IngestionStats, LakeStatus, RecentEvent, RecentEventsResponse, WarehouseStatus } from "@/lib/types";
 import { formatAge, formatCount, formatMoney, formatUtc } from "@/lib/utils";
 
@@ -53,13 +56,14 @@ export function OverviewDashboard() {
   const [refreshError, setRefreshError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [sort, setSort] = useState<"ingested" | "disposition">("ingested");
+  const [showcaseMeta, setShowcaseMeta] = useState<{ recordedAt: string; publicationId: string | null } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     async function load(isInitial: boolean) {
       try {
         const overviewResults = await Promise.allSettled([
-          getJson<HealthReady>("/api/health/ready"),
+          getJson<HealthReady>(healthReadyPath()),
           getJson<IngestionStats>("/api/v1/ingestion/stats"),
           getJson<RecentEventsResponse>("/api/v1/events/recent?limit=20"),
         ] as const);
@@ -134,10 +138,23 @@ export function OverviewDashboard() {
       }
     }
     void load(true);
-    const timer = window.setInterval(() => void load(false), REFRESH_MS);
+    if (SHOWCASE_MODE) {
+      void loadShowcaseManifest()
+        .then((manifest) => {
+          if (!cancelled) {
+            setShowcaseMeta({
+              recordedAt: manifest.recorded_at,
+              publicationId: manifest.publication.warehouse_publication_id,
+            });
+          }
+        })
+        .catch(() => undefined);
+    }
+    const interval = refreshIntervalMs(REFRESH_MS);
+    const timer = interval ? window.setInterval(() => void load(false), interval) : null;
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      if (timer) window.clearInterval(timer);
     };
   }, []);
 
@@ -186,13 +203,35 @@ export function OverviewDashboard() {
   };
   return (
     <div>
+      {SHOWCASE_MODE ? (
+        <section className="callout showcase-intro" role="note">
+          <div>
+            <b>TITAN</b> classifies synthetic commerce events once, stores durable evidence in PostgreSQL, builds a
+            versioned lake and warehouse publication, and serves analytics only when quality checks and PostgreSQL ↔
+            ClickHouse reconciliation agree.
+          </div>
+          <div className="showcase-links">
+            <Link href="/streaming">Streaming replay</Link>
+            <Link href="/data-quality">Quality gates</Link>
+            <Link href="/pipelines">Pipelines</Link>
+            <Link href="/evidence">Engineering evidence</Link>
+          </div>
+          {showcaseMeta ? (
+            <small>
+              Recorded snapshot {formatUtc(showcaseMeta.recordedAt)} · publication {showcaseMeta.publicationId ?? "—"}
+            </small>
+          ) : null}
+        </section>
+      ) : null}
       <PageHeader
         title="Overview"
-        description="Real-time intelligence across your data infrastructure"
+        description={SHOWCASE_MODE ? "Recorded operations snapshot of the TITAN data platform" : "Real-time intelligence across your data infrastructure"}
         aside={
           <>
             <span className="updated"><i />Updated {formatAge(0)}</span>
-            <StatusPill tone={warehouse?.ready ? "ok" : "warn"}>{warehouse?.ready ? "Live data connected" : "Warehouse not ready"}</StatusPill>
+            <StatusPill tone={warehouse?.ready ? "ok" : "warn"}>
+              {SHOWCASE_MODE ? "Recorded snapshot" : warehouse?.ready ? "Live data connected" : "Warehouse not ready"}
+            </StatusPill>
           </>
         }
       />

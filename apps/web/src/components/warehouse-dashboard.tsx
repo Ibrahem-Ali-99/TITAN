@@ -22,6 +22,7 @@ import {
   Th,
 } from "@/components/ui/ops";
 import { ApiError, getJson } from "@/lib/api";
+import { refreshIntervalMs } from "@/lib/showcase";
 import type { ProductsResponse, RevenueResponse, WarehouseStatus } from "@/lib/types";
 import { formatAge, formatCount, formatMoney, formatUtc } from "@/lib/utils";
 
@@ -77,10 +78,11 @@ export function WarehouseDashboard() {
       }
     }
     void load();
-    const timer = window.setInterval(() => void load(), 15000);
+    const interval = refreshIntervalMs(15000);
+    const timer = interval ? window.setInterval(() => void load(), interval) : null;
     return () => {
       cancelled = true;
-      window.clearInterval(timer);
+      if (timer !== null) window.clearInterval(timer);
     };
   }, [currency, grain]);
 

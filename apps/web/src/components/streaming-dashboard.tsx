@@ -5,6 +5,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityChart } from "@/components/ui/charts";
 import { DataTable, Empty, ErrorState, LoadingState, MetaList, Notice, PageHeader, Panel, ScopeBar, StatusBadge, StatusPill, Td, TechnicalDetails, Th } from "@/components/ui/ops";
 import { ApiError, getJson } from "@/lib/api";
+import { SHOWCASE_MODE, refreshIntervalMs } from "@/lib/showcase";
+import { loadReplayEvents, toRecentEvent, type ReplayEvent } from "@/lib/showcase-streaming";
 import { distributionBarWidth } from "@/lib/streaming";
 import type { IngestionStats, QuarantineList, RecentEvent, RecentEventsResponse, ReplayList } from "@/lib/types";
 import { formatCount, formatUtc } from "@/lib/utils";
@@ -19,6 +21,11 @@ export function StreamingDashboard() {
   const [eventType, setEventType] = useState("all");
   const [page, setPage] = useState(1);
   const [selectedEvent, setSelectedEvent] = useState<RecentEvent | null>(null);
+  const [selectedEnvelope, setSelectedEnvelope] = useState<Record<string, unknown> | null>(null);
+  const [replayRows, setReplayRows] = useState<ReplayEvent[]>([]);
+  const [replayIndex, setReplayIndex] = useState(0);
+  const [playing, setPlaying] = useState(false);
+  const [speed, setSpeed] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -42,24 +49,57 @@ export function StreamingDashboard() {
       }
     }
     void load();
-    const timer = window.setInterval(() => void load(), 5000);
-    return () => { cancelled = true; window.clearInterval(timer); };
+    if (SHOWCASE_MODE) {
+      void loadReplayEvents()
+        .then((rows) => {
+          if (!cancelled) {
+            setReplayRows(rows);
+            setReplayIndex(0);
+          }
+        })
+        .catch((caught) => {
+          if (!cancelled) setError(caught instanceof Error ? caught.message : "Replay bundle failed.");
+        });
+    }
+    const interval = refreshIntervalMs(5000);
+    const timer = interval ? window.setInterval(() => void load(), interval) : null;
+    return () => { cancelled = true; if (timer) window.clearInterval(timer); };
   }, []);
 
-  const eventTypes = useMemo(() => ["all", ...new Set((events?.items ?? []).map((item) => item.event_type))], [events]);
+  useEffect(() => {
+    if (!SHOWCASE_MODE || !playing || replayRows.length === 0) return;
+    const tickMs = Math.max(50, Math.round(250 / speed));
+    const timer = window.setInterval(() => {
+      setReplayIndex((value) => {
+        if (value >= replayRows.length - 1) {
+          setPlaying(false);
+          return value;
+        }
+        return value + 1;
+      });
+    }, tickMs);
+    return () => window.clearInterval(timer);
+  }, [playing, replayRows.length, speed]);
+
+  const streamedItems = useMemo(() => {
+    if (!SHOWCASE_MODE || replayRows.length === 0) return events?.items ?? [];
+    return replayRows.slice(0, replayIndex + 1).map(toRecentEvent).reverse();
+  }, [events?.items, replayIndex, replayRows]);
+
+  const eventTypes = useMemo(() => ["all", ...new Set(streamedItems.map((item) => item.event_type))], [streamedItems]);
   const visibleEvents = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return (events?.items ?? []).filter((item) => {
+    return streamedItems.filter((item) => {
       const matchesType = eventType === "all" || item.event_type === eventType;
       const haystack = `${item.event_id} ${item.order_id ?? ""} ${item.event_type} ${item.source}`.toLowerCase();
       return matchesType && (!needle || haystack.includes(needle));
     });
-  }, [eventType, events, query]);
+  }, [eventType, query, streamedItems]);
   const distribution = useMemo(() => {
     const counts = new Map<string, number>();
-    for (const item of events?.items ?? []) counts.set(item.event_type, (counts.get(item.event_type) ?? 0) + 1);
+    for (const item of streamedItems) counts.set(item.event_type, (counts.get(item.event_type) ?? 0) + 1);
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6);
-  }, [events]);
+  }, [streamedItems]);
   const pageSize = 20;
   const pageCount = Math.max(1, Math.ceil(visibleEvents.length / pageSize));
   const currentPage = Math.min(page, pageCount);
@@ -72,7 +112,27 @@ export function StreamingDashboard() {
   const inbox = quarantine.items.slice(0, 6);
   return (
     <div>
-      <PageHeader title="Event streaming" description="Observed ingestion, delivery and quarantine evidence" aside={<StatusPill tone="info">At least once</StatusPill>} />
+      <PageHeader title="Event streaming" description={SHOWCASE_MODE ? "Replay recorded synthetic events from the showcase snapshot. Playback speed is a viewer control, not measured throughput." : "Observed ingestion, delivery and quarantine evidence"} aside={<StatusPill tone="info">{SHOWCASE_MODE ? "Recorded replay" : "At least once"}</StatusPill>} />
+      {SHOWCASE_MODE ? (
+        <Panel title="Replay controls" detail="Deterministic playback of event-replay.jsonl · does not contact Kafka">
+          <div className="replay-controls p-4">
+            <div className="replay-actions">
+              <button type="button" onClick={() => setPlaying((value) => !value)}>{playing ? "Pause" : "Play"}</button>
+              <button type="button" onClick={() => { setPlaying(false); setReplayIndex(0); }}>Reset</button>
+              <label>
+                Speed
+                <select aria-label="Replay speed" value={speed} onChange={(event) => setSpeed(Number(event.target.value))}>
+                  <option value={1}>1×</option>
+                  <option value={2}>2×</option>
+                  <option value={4}>4×</option>
+                </select>
+              </label>
+              <span className="text-xs text-zinc-400">{replayIndex + 1} / {replayRows.length} events revealed</span>
+            </div>
+            <input aria-label="Replay timeline" type="range" min={0} max={Math.max(0, replayRows.length - 1)} value={replayIndex} onChange={(event) => { setPlaying(false); setReplayIndex(Number(event.target.value)); }} />
+          </div>
+        </Panel>
+      ) : null}
       {error ? <Notice>The latest refresh failed. Figures below are the previous response. {error}</Notice> : null}
       <section className="metric-strip card" aria-label="Streaming metrics" tabIndex={0}>
         <div><span>Observed / min</span><b>{lastActivity ? formatCount(lastActivity.persisted_events) : "—"}</b><small>{lastActivity ? "latest bucket" : "no bucket returned"}</small></div>
@@ -95,9 +155,9 @@ export function StreamingDashboard() {
         </Panel>
       </div>
 
-      <Panel title="Recent event stream" detail="Latest persisted events · search, filter, then paginate" action={<StatusPill tone="info">{visibleEvents.length} matching / {events.items.length} loaded</StatusPill>}>
+      <Panel title="Recent event stream" detail="Latest persisted events · search, filter, then paginate" action={<StatusPill tone="info">{visibleEvents.length} matching / {streamedItems.length} loaded</StatusPill>}>
         <div className="table-tools streaming-tools p-4 pb-0"><input className="small-search" aria-label="Search recent events" placeholder="Search event, order or source" value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} /><select aria-label="Filter event type" value={eventType} onChange={(event) => { setEventType(event.target.value); setPage(1); }}>{eventTypes.map((item) => <option key={item} value={item}>{item === "all" ? "All event types" : formatEventType(item)}</option>)}</select></div>
-        {visibleEvents.length ? <><DataTable label="Recent event stream"><thead><tr><Th>Ingested UTC</Th><Th>Type</Th><Th>Order</Th><Th>Source</Th><Th>Disposition</Th><Th>Amount</Th><Th>Topic / offset</Th></tr></thead><tbody>{pagedEvents.map((item) => <tr key={item.event_id} tabIndex={0} aria-label={`Inspect ${formatEventType(item.event_type)} ${item.event_id}`} onClick={() => setSelectedEvent(item)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") setSelectedEvent(item); }}><Td className="font-mono text-xs">{formatUtc(item.ingested_at)}</Td><Td>{formatEventType(item.event_type)}</Td><Td className="font-mono text-xs">{item.order_id ?? "—"}</Td><Td>{item.source}</Td><Td><StatusBadge tone={item.disposition === "accepted" || item.disposition === "persisted" ? "ok" : item.disposition.includes("quarantine") ? "warn" : "neutral"}>{formatDisposition(item.disposition)}</StatusBadge></Td><Td>{item.total_amount ? `${item.total_amount} ${item.currency ?? ""}` : "—"}</Td><Td className="font-mono text-xs">{item.kafka_topic}:{item.kafka_offset}</Td></tr>)}</tbody></DataTable><div className="table-footer" aria-label="Recent event pagination"><span>Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, visibleEvents.length)} of {visibleEvents.length} matching returned records</span><div><button type="button" aria-label="Previous event page" disabled={currentPage === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>‹</button><span aria-live="polite">Page {currentPage} of {pageCount}</span><button type="button" aria-label="Next event page" disabled={currentPage === pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}>›</button></div></div></> : <Empty>No persisted events match this filter.</Empty>}
+        {visibleEvents.length ? <><DataTable label="Recent event stream"><thead><tr><Th>Ingested UTC</Th><Th>Type</Th><Th>Order</Th><Th>Source</Th><Th>Disposition</Th><Th>Amount</Th><Th>Topic / offset</Th></tr></thead><tbody>{pagedEvents.map((item) => <tr key={item.event_id} tabIndex={0} aria-label={`Inspect ${formatEventType(item.event_type)} ${item.event_id}`} onClick={() => { setSelectedEvent(item); const row = replayRows.find((candidate) => candidate.event_id === item.event_id); setSelectedEnvelope(row?.envelope ?? null); }} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { setSelectedEvent(item); const row = replayRows.find((candidate) => candidate.event_id === item.event_id); setSelectedEnvelope(row?.envelope ?? null); } }}><Td className="font-mono text-xs">{formatUtc(item.ingested_at)}</Td><Td>{formatEventType(item.event_type)}</Td><Td className="font-mono text-xs">{item.order_id ?? "—"}</Td><Td>{item.source}</Td><Td><StatusBadge tone={item.disposition === "accepted" || item.disposition === "persisted" ? "ok" : item.disposition.includes("quarantine") ? "warn" : "neutral"}>{formatDisposition(item.disposition)}</StatusBadge></Td><Td>{item.total_amount ? `${item.total_amount} ${item.currency ?? ""}` : "—"}</Td><Td className="font-mono text-xs">{item.kafka_topic}:{item.kafka_offset}</Td></tr>)}</tbody></DataTable><div className="table-footer" aria-label="Recent event pagination"><span>Showing {(currentPage - 1) * pageSize + 1}–{Math.min(currentPage * pageSize, visibleEvents.length)} of {visibleEvents.length} matching returned records</span><div><button type="button" aria-label="Previous event page" disabled={currentPage === 1} onClick={() => setPage((value) => Math.max(1, value - 1))}>‹</button><span aria-live="polite">Page {currentPage} of {pageCount}</span><button type="button" aria-label="Next event page" disabled={currentPage === pageCount} onClick={() => setPage((value) => Math.min(pageCount, value + 1))}>›</button></div></div></> : <Empty>No persisted events match this filter.</Empty>}
       </Panel>
 
       <div className="two-col mt-4">
@@ -110,7 +170,7 @@ export function StreamingDashboard() {
       </div>
       <ScopeBar>Consumed outcomes {formatCount(stats.kafka_consumed_events)}. Replay requires authorization. {lag?.available ? `Consumer lag ${formatCount(lag.total_lag)} records, using the Monitoring API view.` : "Consumer lag is not exposed by the current API."}</ScopeBar>
       <TechnicalDetails summary="Quarantine payload evidence and replay history">
-        {selectedEvent ? <pre className="json-preview">{JSON.stringify(selectedEvent, null, 2)}</pre> : <Empty>Select a recent event to inspect its stored fields.</Empty>}
+        {selectedEvent ? <pre className="json-preview">{JSON.stringify(selectedEnvelope ?? selectedEvent, null, 2)}</pre> : <Empty>Select a recent event to inspect its stored fields.</Empty>}
         {replays.items.length ? <DataTable label="Replay attempts"><thead><tr><Th>Requested UTC</Th><Th>Outcome</Th><Th>Downstream</Th><Th>Mode</Th><Th>Detail</Th></tr></thead><tbody>{replays.items.map((item) => <tr key={item.id}><Td className="font-mono text-xs">{formatUtc(item.requested_at)}</Td><Td>{item.outcome}</Td><Td>{item.downstream_state}</Td><Td>{item.mode}</Td><Td>{item.detail}</Td></tr>)}</tbody></DataTable> : <Empty>No replay attempts have been recorded.</Empty>}
       </TechnicalDetails>
     </div>

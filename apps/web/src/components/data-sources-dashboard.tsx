@@ -4,7 +4,8 @@ import { FormEvent, useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { DataTable, Empty, ErrorState, LoadingState, MetaList, Notice, PageHeader, Panel, StatusBadge, StatusPill, Td, Th } from "@/components/ui/ops";
-import { API_BASE_URL, ApiError, getJson } from "@/lib/api";
+import { API_BASE_URL, ApiError, getJson, postShowcaseSimulated } from "@/lib/api";
+import { SHOWCASE_MODE, refreshIntervalMs } from "@/lib/showcase";
 import type { CsvImportList, IngestionStats, SourceSubmissionList } from "@/lib/types";
 import { formatCount, formatUtc } from "@/lib/utils";
 
@@ -41,14 +42,24 @@ export function DataSourcesDashboard() {
       finally { if (!cancelled) setLoading(false); }
     }
     void load();
-    const timer = window.setInterval(() => void load(), 5000);
-    return () => { cancelled = true; window.clearInterval(timer); };
+    const interval = refreshIntervalMs(5000);
+    const timer = interval ? window.setInterval(() => void load(), interval) : null;
+    return () => { cancelled = true; if (timer) window.clearInterval(timer); };
   }, []);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formElement = event.currentTarget;
     setUploadMessage(null);
+    if (SHOWCASE_MODE) {
+      const simulated = await postShowcaseSimulated(
+        "CSV upload validated in the browser only. Rows were not published to Kafka.",
+      );
+      setUploadMessage(`Simulated: ${simulated.detail}`);
+      formElement.reset();
+      setFileName(null);
+      return;
+    }
     let response: Response;
     let text: string;
     try { response = await fetch(`${API_BASE_URL}/api/v1/ingestion/imports`, { method: "POST", body: new FormData(formElement) }); text = await response.text(); }
@@ -68,6 +79,13 @@ export function DataSourcesDashboard() {
 
   async function resume(importId: string) {
     setResumeMessage(null);
+    if (SHOWCASE_MODE) {
+      const simulated = await postShowcaseSimulated(
+        `Resume for import ${importId} is simulated. No Kafka publish occurred.`,
+      );
+      setResumeMessage(`Simulated: ${simulated.detail}`);
+      return;
+    }
     try {
       const response = await fetch(`${API_BASE_URL}/api/v1/ingestion/imports/${importId}/publish`, { method: "POST" });
       if (response.status === 401 || response.status === 403) { setResumeMessage("An admin session or API client with the admin token is required to resume publishing."); return; }

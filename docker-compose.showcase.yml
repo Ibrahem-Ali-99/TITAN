@@ -1,0 +1,7 @@
+# Showcase recording overlay: dedicated bridge subnet to avoid Docker address-pool exhaustion.
+networks:
+  default:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 10.40.88.0/24

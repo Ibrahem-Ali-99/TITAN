@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { CopyId, DataTable, Empty, ErrorState, Kpi, LoadingState, Panel, ScopeBar, StatusBadge, StatusPill, Td, TechnicalDetails, Th } from "@/components/ui/ops";
 import { ApiError, getJson } from "@/lib/api";
+import { refreshIntervalMs } from "@/lib/showcase";
 import type { LakeStatus, WarehouseStatus } from "@/lib/types";
 import { classifyRun, formatCount, formatDuration, formatUtc, hasLaterSuccess } from "@/lib/utils";
 
@@ -26,8 +27,9 @@ export function PipelinesDashboard() {
       } finally { if (!cancelled) setLoading(false); }
     }
     void load();
-    const timer = window.setInterval(() => void load(), 15000);
-    return () => { cancelled = true; window.clearInterval(timer); };
+    const interval = refreshIntervalMs(15000);
+    const timer = interval ? window.setInterval(() => void load(), interval) : null;
+    return () => { cancelled = true; if (timer) window.clearInterval(timer); };
   }, []);
 
   if (loading) return <LoadingState label="Loading recorded publications…" />;
