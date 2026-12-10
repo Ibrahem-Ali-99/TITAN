@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
 
-import { Shell } from "@/components/shell";
+import { DashboardShell } from "@/components/dashboard-shell";
+import { ThemeProvider } from "@/components/theme-provider";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 import "./globals.css";
-import "./titan-foundation.css";
-import "./titan-premium.css";
-import "./titan-pages.css";
 
 export const metadata: Metadata = {
   title: {
@@ -18,11 +16,13 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className="h-full" suppressHydrationWarning>
       <body className="min-h-full">
-        <TooltipProvider>
-          <Shell>{children}</Shell>
-        </TooltipProvider>
+        <ThemeProvider>
+          <TooltipProvider>
+            <DashboardShell>{children}</DashboardShell>
+          </TooltipProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

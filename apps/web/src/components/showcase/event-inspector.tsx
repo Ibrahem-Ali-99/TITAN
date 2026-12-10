@@ -2,8 +2,8 @@
 
 import type { KeyboardEvent } from "react";
 
+import { StatusBadge, statusToneFromState } from "@/components/status-badge";
 import type { RecentEvent } from "@/lib/types";
-import { Empty, StatusBadge } from "@/components/ui/ops";
 import { formatDisposition, formatEventType, formatShortId } from "@/lib/presentation/format";
 import { formatUtc } from "@/lib/utils";
 
@@ -36,13 +36,7 @@ export function EventInspector({
 }) {
   if (!event) {
     return (
-      <div className="event-inspector event-inspector-empty" role="region" aria-label="Event payload inspector">
-        <header>
-          <b>Payload inspector</b>
-          <p>Select a row in the event stream to inspect stored fields.</p>
-        </header>
-        <Empty>No event selected.</Empty>
-      </div>
+      <p className="text-muted-foreground text-sm">Select a row in the event stream to inspect stored fields.</p>
     );
   }
 
@@ -51,53 +45,49 @@ export function EventInspector({
       ? "ok"
       : event.disposition.includes("quarantine")
         ? "warn"
-        : "neutral";
+        : statusToneFromState(event.disposition);
 
   return (
-    <div className="event-inspector" role="region" aria-label="Event payload inspector">
-      <header>
+    <div className="flex flex-col gap-4">
+      <dl className="grid grid-cols-2 gap-3 text-sm">
         <div>
-          <b>Payload inspector</b>
-          <p className="event-inspector-id" title={event.event_id}>
-            {formatShortId(event.event_id, 16)}
-          </p>
-        </div>
-        {onClose ? (
-          <button type="button" className="button" onClick={onClose} aria-label="Close inspector">
-            Close
-          </button>
-        ) : null}
-      </header>
-      <dl className="event-inspector-meta">
-        <div>
-          <dt>Ingested</dt>
+          <dt className="text-muted-foreground text-xs">Ingested</dt>
           <dd className="font-mono text-xs">{formatUtc(event.ingested_at)}</dd>
         </div>
         <div>
-          <dt>Type</dt>
+          <dt className="text-muted-foreground text-xs">Type</dt>
           <dd>{formatEventType(event.event_type)}</dd>
         </div>
         <div>
-          <dt>Disposition</dt>
+          <dt className="text-muted-foreground text-xs">Disposition</dt>
           <dd>
             <StatusBadge tone={dispositionTone}>{formatDisposition(event.disposition)}</StatusBadge>
           </dd>
         </div>
         <div>
-          <dt>Offset</dt>
+          <dt className="text-muted-foreground text-xs">Kafka offset</dt>
           <dd className="font-mono text-xs">
             {event.kafka_partition}:{event.kafka_offset}
           </dd>
         </div>
+        <div className="col-span-2">
+          <dt className="text-muted-foreground text-xs">Event id</dt>
+          <dd className="font-mono text-xs break-all" title={event.event_id}>
+            {formatShortId(event.event_id, 24)}
+          </dd>
+        </div>
       </dl>
       <pre
-        className="json-preview event-inspector-json"
+        className="bg-muted max-h-[min(60vh,420px)] overflow-auto rounded-lg border p-3 font-mono text-xs"
         tabIndex={0}
         onKeyDown={scrollJsonOnKey}
         aria-label="Event payload JSON"
       >
         {JSON.stringify(envelope ?? event, null, 2)}
       </pre>
+      {onClose ? (
+        <p className="text-muted-foreground text-xs">Close the panel to return to the event table.</p>
+      ) : null}
     </div>
   );
 }

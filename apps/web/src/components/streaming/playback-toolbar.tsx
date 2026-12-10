@@ -3,8 +3,11 @@
 import { Pause, Play, RotateCcw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Slider } from "@/components/ui/slider";
 
 type PlaybackToolbarProps = {
   playing: boolean;
@@ -28,25 +31,47 @@ export function PlaybackToolbar({
   onScrub,
 }: PlaybackToolbarProps) {
   const progress = total > 0 ? ((index + 1) / total) * 100 : 0;
+  const maxIndex = Math.max(0, total - 1);
+
   return (
-    <section className="playback-toolbar" aria-label="Stream playback controls">
-      <div className="playback-toolbar__bar">
-        <div className="playback-toolbar__controls">
-          <Button type="button" className="button primary" onClick={onPlayToggle}>
-            {playing ? <Pause data-icon="inline-start" className="icon" aria-hidden /> : <Play data-icon="inline-start" className="icon" aria-hidden />}
+    <Card aria-label="Stream playback controls" className="gap-0 py-3">
+      <CardContent className="flex flex-col gap-2.5 px-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <p className="text-sm font-medium">Recorded replay</p>
+          <p className="text-muted-foreground text-xs">Viewer-only · does not change API metrics</p>
+          <p className="text-muted-foreground ml-auto text-xs tabular-nums">
+            Frame {total ? index + 1 : 0} / {total}
+          </p>
+        </div>
+        <Progress value={progress} className="h-1.5" aria-label="Replay progress" />
+        <div className="flex flex-wrap items-center gap-2">
+          <Slider
+            className="min-w-[10rem] flex-1"
+            aria-label="Replay timeline"
+            min={0}
+            max={maxIndex}
+            step={1}
+            value={[index]}
+            disabled={total === 0}
+            onValueChange={(value) => onScrub(value[0] ?? 0)}
+          />
+          <Button type="button" size="sm" className="h-8" onClick={onPlayToggle} disabled={total === 0}>
+            {playing ? <Pause className="size-4" aria-hidden /> : <Play className="size-4" aria-hidden />}
             {playing ? "Pause" : "Play"}
           </Button>
-          <Button type="button" variant="outline" className="button" onClick={onReset}>
-            <RotateCcw data-icon="inline-start" className="icon" aria-hidden />
+          <Button type="button" size="sm" variant="outline" className="h-8" onClick={onReset} disabled={total === 0}>
+            <RotateCcw className="size-4" aria-hidden />
             Reset
           </Button>
-          <div className="playback-toolbar__speed">
-            <Label htmlFor="replay-speed">Speed</Label>
+          <div className="flex items-center gap-1.5">
+            <Label htmlFor="replay-speed" className="text-muted-foreground text-xs">
+              Speed
+            </Label>
             <Select value={String(speed)} onValueChange={(value) => onSpeedChange(Number(value))}>
-              <SelectTrigger id="replay-speed" className="shell-select playback-toolbar__speed-trigger" aria-label="Replay speed">
+              <SelectTrigger id="replay-speed" className="h-8 w-[68px]" aria-label="Replay speed">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent className="shell-select-content">
+              <SelectContent>
                 <SelectItem value="1">1×</SelectItem>
                 <SelectItem value="2">2×</SelectItem>
                 <SelectItem value="4">4×</SelectItem>
@@ -54,31 +79,7 @@ export function PlaybackToolbar({
             </Select>
           </div>
         </div>
-        <div className="playback-toolbar__meta">
-          <span>
-            Frame {total ? index + 1 : 0} / {total}
-          </span>
-          <span>{index + 1} events revealed</span>
-          <span className="playback-toolbar__meta-note">Viewer control only</span>
-        </div>
-      </div>
-      <div className="playback-toolbar__slider">
-        <div className="playback-toolbar__track" aria-hidden>
-          <i className="playback-toolbar__fill" style={{ width: `${progress}%` }} />
-        </div>
-        <input
-          className="playback-toolbar__scrub"
-          aria-label="Replay timeline"
-          aria-valuemin={0}
-          aria-valuemax={Math.max(0, total - 1)}
-          aria-valuenow={index}
-          type="range"
-          min={0}
-          max={Math.max(0, total - 1)}
-          value={index}
-          onChange={(event) => onScrub(Number(event.target.value))}
-        />
-      </div>
-    </section>
+      </CardContent>
+    </Card>
   );
 }

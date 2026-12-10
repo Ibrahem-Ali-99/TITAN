@@ -1,26 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
+import { PageFrame, PageSection } from "@/components/page-frame";
+import { StatusBadge, statusToneFromState } from "@/components/status-badge";
 import { CurrencyOrdersChart, ProductPerformanceChart } from "@/components/ui/charts";
 import {
-  CopyId,
-  DataTable,
-  Empty,
-  ErrorState,
-  LoadingState,
-  MetaList,
-  Notice,
-  PageHeader,
-  Panel,
-  ScopeBar,
-  SectionTitle,
-  Segmented,
-  StatusBadge,
-  StatusPill,
-  Td,
-  Th,
-} from "@/components/ui/ops";
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { CopyId } from "@/components/copy-id";
 import { formatPublicationSummary, formatShortId } from "@/lib/presentation/format";
 import { ApiError, getJson } from "@/lib/api";
 import { refreshIntervalMs } from "@/lib/showcase";
@@ -88,16 +91,35 @@ export function WarehouseDashboard() {
   }, [currency, grain]);
 
   if (loading && !status) {
-    return <LoadingState label="Loading the published warehouse…" />;
+    return (
+      <div className="@container/main flex flex-1 flex-col gap-4 py-4 md:gap-6 md:py-6">
+        <Skeleton className="mx-4 h-10 w-64 lg:mx-6" />
+        <div className="grid gap-4 px-4 lg:px-6 md:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <Skeleton className="h-28 rounded-xl" key={index} />
+          ))}
+        </div>
+        <Skeleton className="mx-4 h-72 rounded-xl lg:mx-6" />
+      </div>
+    );
   }
+
   if (!status) {
-    return <ErrorState title="Warehouse unavailable" detail={error} />;
+    return (
+      <div className="flex flex-1 flex-col gap-4 p-6">
+        <Alert variant="destructive">
+          <AlertTitle>Warehouse unavailable</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      </div>
+    );
   }
 
   const merged = new Map<string, { label: string; EUR: number; GBP: number; USD: number }>();
   for (const response of series) {
     for (const point of response.points) {
-      const label = grain === "day" ? formatUtc(point.window_start).slice(0, 10) : formatUtc(point.window_start).slice(5, 16);
+      const label =
+        grain === "day" ? formatUtc(point.window_start).slice(0, 10) : formatUtc(point.window_start).slice(5, 16);
       const row = merged.get(label) ?? { label, EUR: 0, GBP: 0, USD: 0 };
       if (point.currency === "EUR" || point.currency === "GBP" || point.currency === "USD") {
         row[point.currency] = point.order_count;
@@ -108,80 +130,284 @@ export function WarehouseDashboard() {
   const points = [...merged.values()].sort((left, right) => left.label.localeCompare(right.label));
   const productPoints =
     products?.products.map((product) => ({
-      product: product.product_id.replace("prd_", ""),
+      product: product.product_id.replace(/^(prd_|fcst_)/i, "").replace(/_/g, " "),
       quantity: product.quantity,
       revenue: formatMoney(product.revenue, product.currency),
     })) ?? [];
 
   return (
-    <div className="warehouse-workspace">
-      <PageHeader
-        breadcrumb="Warehouse"
-        title="Warehouse analytics"
-        description="Currency-separated ClickHouse serving — publication-bound, never blended across FX"
-        aside={<StatusPill tone={status.ready ? "ok" : "bad"}>{status.ready ? "Validated" : "Not ready"}</StatusPill>}
-      />
-      {error ? <Notice>The latest refresh failed. {error}</Notice> : null}
+    <PageFrame
+      title="Warehouse analytics"
+      description="Currency-separated ClickHouse serving — publication-bound, never blended across FX"
+      aside={
+        <StatusBadge tone={status.ready ? "ok" : "bad"}>{status.ready ? "Validated" : "Not ready"}</StatusBadge>
+      }
+    >
+      {error ? (
+        <PageSection>
+          <Alert>
+            <AlertTitle>Refresh delayed</AlertTitle>
+            <AlertDescription>The latest refresh failed. {error}</AlertDescription>
+          </Alert>
+        </PageSection>
+      ) : null}
+
       {!status.ready ? (
-        <section className="warehouse-empty card p-4 text-sm text-[var(--secondary)]">
-          <SectionTitle title="No serving snapshot" />
-          <p>{status.reason ?? "The warehouse is not ready."}</p>
-          <p className="mt-2 text-xs text-[var(--muted)]">Staging rows are not shown as current.</p>
-        </section>
+        <PageSection>
+          <Card>
+            <CardHeader>
+              <CardTitle>No serving snapshot</CardTitle>
+              <CardDescription>{status.reason ?? "The warehouse is not ready."}</CardDescription>
+            </CardHeader>
+            <CardFooter className="text-muted-foreground text-sm">
+              Staging rows are not shown as current.
+            </CardFooter>
+          </Card>
+        </PageSection>
       ) : (
         <>
-          <section className="warehouse-controls card" aria-label="Warehouse controls">
-            <div className="warehouse-publication-block">
-              <span className="warehouse-controls-label">Active publication</span>
-              <p className="warehouse-controls-value">
-                {formatPublicationSummary(status.warehouse_publication_id, {
-                  recordedAt: status.published_at,
-                  kind: "warehouse",
-                })}
-              </p>
+          <PageSection>
+            <Card>
+              <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <CardDescription>Active publication</CardDescription>
+                  <CardTitle className="text-base font-medium leading-snug">
+                    {formatPublicationSummary(status.warehouse_publication_id, {
+                      recordedAt: status.published_at,
+                      kind: "warehouse",
+                    })}
+                  </CardTitle>
+                </div>
+                <div className="flex flex-wrap gap-4">
+                  <div className="space-y-1.5">
+                    <p className="text-muted-foreground text-xs font-medium">Time grain</p>
+                    <ToggleGroup
+                      type="single"
+                      variant="outline"
+                      value={grain}
+                      onValueChange={(value) => {
+                        if (value === "day" || value === "hour") setGrain(value);
+                      }}
+                    >
+                      <ToggleGroupItem value="day" aria-label="Day grain">
+                        Day
+                      </ToggleGroupItem>
+                      <ToggleGroupItem value="hour" aria-label="Hour grain">
+                        Hour
+                      </ToggleGroupItem>
+                    </ToggleGroup>
+                  </div>
+                  <div className="space-y-1.5">
+                    <p className="text-muted-foreground text-xs font-medium">Currency</p>
+                    <ToggleGroup
+                      type="single"
+                      variant="outline"
+                      value={currency}
+                      onValueChange={(value) => {
+                        if (value === "EUR" || value === "GBP" || value === "USD") setCurrency(value);
+                      }}
+                    >
+                      {CURRENCIES.map((code) => (
+                        <ToggleGroupItem key={code} value={code} aria-label={`${code} currency`}>
+                          {code}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </div>
+                </div>
+              </CardHeader>
+            </Card>
+          </PageSection>
+
+          <PageSection>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              <MetricCard label="Orders" value={formatCount(status.order_count)} hint="accepted" />
+              <MetricCard label="Items" value={formatCount(status.item_count)} hint="lines" />
+              <MetricCard label="Payments" value={formatCount(status.payment_count)} hint="accepted" />
+              <MetricCard label="Freshness" value={formatAge(status.freshness_seconds)} hint="published snapshot" />
             </div>
-            <div className="warehouse-toolbar-segments">
-              <Segmented label="Time grain" value={grain} onChange={setGrain} options={[{ id: "day", label: "Day" }, { id: "hour", label: "Hour" }]} />
-              <Segmented label="Currency" value={currency} onChange={setCurrency} options={CURRENCIES.map((code) => ({ id: code, label: code }))} />
+          </PageSection>
+
+          <PageSection>
+            <div className="grid gap-4 xl:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Order activity by event time</CardTitle>
+                  <CardDescription>
+                    Observed event-time buckets · UTC · missing intervals are not interpolated.
+                  </CardDescription>
+                  <CardAction>
+                    <StatusBadge tone="info">{grain === "day" ? "Daily buckets" : "Hourly buckets"}</StatusBadge>
+                  </CardAction>
+                </CardHeader>
+                <div className="px-6 pb-6">
+                  {points.length === 0 ? (
+                    <p className="text-muted-foreground py-8 text-center text-sm">No order rows for this grain.</p>
+                  ) : (
+                    <CurrencyOrdersChart points={points} />
+                  )}
+                </div>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Product performance</CardTitle>
+                  <CardDescription>Quantity and revenue · {currency} only</CardDescription>
+                  <CardAction>
+                    <StatusBadge tone="info">{productPoints.length} products</StatusBadge>
+                  </CardAction>
+                </CardHeader>
+                <div className="px-6 pb-6">
+                  {productPoints.length === 0 ? (
+                    <p className="text-muted-foreground py-8 text-center text-sm">No product lines for this currency.</p>
+                  ) : (
+                    <ProductPerformanceChart points={productPoints} />
+                  )}
+                </div>
+              </Card>
             </div>
-          </section>
-          <section className="overview-ops" aria-label="Warehouse snapshot metrics">
-            <article><span>Orders</span><b>{formatCount(status.order_count)}</b><small>accepted</small></article>
-            <article><span>Items</span><b>{formatCount(status.item_count)}</b><small>lines</small></article>
-            <article><span>Payments</span><b>{formatCount(status.payment_count)}</b><small>accepted</small></article>
-            <article><span>Freshness</span><b>{formatAge(status.freshness_seconds)}</b><small>published snapshot</small></article>
-          </section>
-          <div className="warehouse-chart-stack">
-            <Panel
-              title="Order activity by event time"
-              detail="Observed event-time buckets · UTC · missing intervals are not interpolated."
-              action={<StatusPill tone="info">{grain === "day" ? "Daily buckets" : "Hourly buckets"}</StatusPill>}
-            >
-              {points.length === 0 ? <Empty>No order rows for this grain.</Empty> : <CurrencyOrdersChart points={points} />}
-            </Panel>
-            <Panel title="Product performance" detail={`Quantity and revenue · ${currency} only`} action={<StatusPill tone="info">{productPoints.length} products</StatusPill>}>
-              {productPoints.length === 0 ? <Empty>No product lines for this currency.</Empty> : <ProductPerformanceChart points={productPoints} />}
-            </Panel>
-          </div>
-          <div className="two-col mt-4">
-            <Panel title="Revenue by currency" detail="Accepted snapshot totals; currencies remain separate">
-              <div className="revenue-list">{CURRENCIES.map((code, index) => <div className="revenue-row" key={code}><span className={`currency c${index}`}>{code}</span><div><b>{formatMoney(status.accepted_revenue[code], code)}</b><span>Accepted revenue · no FX conversion</span></div></div>)}</div>
-            </Panel>
-            <Panel title="Active snapshot" detail="Current ClickHouse serving pointer">
-              <MetaList rows={[{ label: "Publication", value: <CopyId value={status.warehouse_publication_id} /> }, { label: "Silver source", value: <CopyId value={status.silver_publication_id} /> }, { label: "Status", value: status.ready ? "Ready" : "Not ready" }, { label: "Query source", value: "ClickHouse serving views" }, { label: "Freshness", value: formatAge(status.freshness_seconds) }]} />
-            </Panel>
-          </div>
-          <div className="two-col mt-4">
-            <Panel title="Publication history" detail="Recorded warehouse loads; the active publication remains explicit">
-              {status.recent_loads.length ? <DataTable label="Warehouse publication history"><thead><tr><Th>Finished UTC</Th><Th>Status</Th><Th>Orders</Th><Th>Publication</Th></tr></thead><tbody>{status.recent_loads.slice(0, 8).map((load) => <tr key={load.load_id}><Td className="font-mono text-xs">{formatUtc(load.finished_at ?? load.started_at)}</Td><Td><StatusBadge tone={load.status === "succeeded" || load.status === "published" ? "ok" : load.status === "failed" ? "bad" : "neutral"}>{load.status}</StatusBadge></Td><Td>{formatCount(load.order_count)}</Td><Td className="font-mono text-xs" title={load.warehouse_publication_id}>{formatShortId(load.warehouse_publication_id, 12)}</Td></tr>)}</tbody></DataTable> : <Empty>No warehouse loads are recorded.</Empty>}
-            </Panel>
-            <Panel title="Publication lineage" detail="Copyable identifiers from the current response">
-              <div className="lineage-flow"><div className="lineage-node"><span>01</span><b>Silver</b><small><CopyId value={status.silver_publication_id} /></small></div><i className="lineage-connector" aria-hidden>→</i><div className="lineage-node"><span>02</span><b>Warehouse</b><small><CopyId value={status.warehouse_publication_id} /></small></div><i className="lineage-connector" aria-hidden>→</i><div className="lineage-node"><span>03</span><b>ClickHouse</b><small><CopyId value={status.clickhouse_publication_id} /></small></div></div>
-            </Panel>
-          </div>
+          </PageSection>
+
+          <PageSection>
+            <div className="grid gap-4 xl:grid-cols-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle>Revenue by currency</CardTitle>
+                  <CardDescription>Accepted snapshot totals; currencies remain separate</CardDescription>
+                </CardHeader>
+                <div className="space-y-3 px-6 pb-6">
+                  {CURRENCIES.map((code) => (
+                    <div
+                      className="flex items-center justify-between gap-4 rounded-lg border px-4 py-3"
+                      key={code}
+                    >
+                      <span className="font-mono text-sm font-medium">{code}</span>
+                      <div className="text-right">
+                        <p className="font-semibold tabular-nums">{formatMoney(status.accepted_revenue[code], code)}</p>
+                        <p className="text-muted-foreground text-xs">Accepted revenue · no FX conversion</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Card>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Active snapshot</CardTitle>
+                  <CardDescription>Current ClickHouse serving pointer</CardDescription>
+                </CardHeader>
+                <dl className="space-y-3 px-6 pb-6 text-sm">
+                  <MetaRow label="Publication" value={<CopyId value={status.warehouse_publication_id} />} />
+                  <MetaRow label="Silver source" value={<CopyId value={status.silver_publication_id} />} />
+                  <MetaRow label="Status" value={status.ready ? "Ready" : "Not ready"} />
+                  <MetaRow label="Query source" value="ClickHouse serving views" />
+                  <MetaRow label="Freshness" value={formatAge(status.freshness_seconds)} />
+                </dl>
+              </Card>
+            </div>
+          </PageSection>
+
+          <PageSection>
+            <div className="grid gap-4 xl:grid-cols-2">
+              <Card className="min-w-0">
+                <CardHeader>
+                  <CardTitle>Publication history</CardTitle>
+                  <CardDescription>Recorded warehouse loads; the active publication remains explicit</CardDescription>
+                </CardHeader>
+                <div className="px-6 pb-6">
+                  {status.recent_loads.length ? (
+                    <div className="overflow-x-auto rounded-md border">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>Finished UTC</TableHead>
+                            <TableHead>Status</TableHead>
+                            <TableHead>Orders</TableHead>
+                            <TableHead>Publication</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {status.recent_loads.slice(0, 8).map((load) => (
+                            <TableRow key={load.load_id}>
+                              <TableCell className="font-mono text-xs whitespace-nowrap">
+                                {formatUtc(load.finished_at ?? load.started_at)}
+                              </TableCell>
+                              <TableCell>
+                                <StatusBadge tone={statusToneFromState(load.status)}>{load.status}</StatusBadge>
+                              </TableCell>
+                              <TableCell>{formatCount(load.order_count)}</TableCell>
+                              <TableCell className="font-mono text-xs" title={load.warehouse_publication_id}>
+                                {formatShortId(load.warehouse_publication_id, 12)}
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  ) : (
+                    <p className="text-muted-foreground py-6 text-center text-sm">No warehouse loads are recorded.</p>
+                  )}
+                </div>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Publication lineage</CardTitle>
+                  <CardDescription>Copyable identifiers from the current response</CardDescription>
+                </CardHeader>
+                <div className="px-6 pb-6">
+                  <Accordion type="single" collapsible defaultValue="lineage">
+                    <AccordionItem value="lineage">
+                      <AccordionTrigger>Silver → warehouse → ClickHouse</AccordionTrigger>
+                      <AccordionContent>
+                        <ol className="space-y-4 text-sm">
+                          <li>
+                            <p className="text-muted-foreground text-xs">Silver</p>
+                            <CopyId value={status.silver_publication_id} />
+                          </li>
+                          <li>
+                            <p className="text-muted-foreground text-xs">Warehouse</p>
+                            <CopyId value={status.warehouse_publication_id} />
+                          </li>
+                          <li>
+                            <p className="text-muted-foreground text-xs">ClickHouse</p>
+                            <CopyId value={status.clickhouse_publication_id} />
+                          </li>
+                        </ol>
+                      </AccordionContent>
+                    </AccordionItem>
+                  </Accordion>
+                </div>
+              </Card>
+            </div>
+          </PageSection>
         </>
       )}
-      <ScopeBar>ClickHouse publication · EUR, GBP and USD are never combined. Published {formatUtc(status.published_at)} UTC.</ScopeBar>
+
+      <PageSection>
+        <p className="text-muted-foreground text-xs">
+          ClickHouse publication · EUR, GBP and USD are never combined. Published {formatUtc(status.published_at)} UTC.
+        </p>
+      </PageSection>
+    </PageFrame>
+  );
+}
+
+function MetricCard({ label, value, hint }: { label: string; value: string; hint: string }) {
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardDescription>{label}</CardDescription>
+        <CardTitle className="text-2xl font-semibold tabular-nums">{value}</CardTitle>
+      </CardHeader>
+      <CardFooter className="text-muted-foreground text-xs">{hint}</CardFooter>
+    </Card>
+  );
+}
+
+function MetaRow({ label, value }: { label: string; value: ReactNode }) {
+  return (
+    <div className="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-4">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="min-w-0 font-medium sm:text-right">{value}</dd>
     </div>
   );
 }
