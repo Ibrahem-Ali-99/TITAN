@@ -5,8 +5,9 @@ from __future__ import annotations
 import json
 import re
 import urllib.request
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from playwright.sync_api import sync_playwright
 
@@ -32,8 +33,50 @@ VIEWPORTS = [
     (390, 844, "390x844"),
 ]
 
+OVERFLOW_JS = (
+    "() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"
+)
+SIDEBAR_GAP_JS = """() => {
+  const el = document.querySelector('[data-slot=sidebar-gap]');
+  return el ? el.getBoundingClientRect().width : null;
+}"""
+LEGACY_HEADER_JS = """() => [...document.styleSheets].some((sheet) => {
+  try {
+    return [...sheet.cssRules].some((rule) => rule.selectorText === 'header');
+  } catch {
+    return false;
+  }
+})"""
+LEGACY_MUTED_JS = """() => [...document.styleSheets].some((sheet) => {
+  try {
+    return [...sheet.cssRules].some(
+      (rule) => rule.selectorText === '.text-muted-foreground'
+    );
+  } catch {
+    return false;
+  }
+})"""
+NAV_ISOLATION_JS = """() => ({
+  legacyHeader: [...document.styleSheets].some((sheet) => {
+    try {
+      return [...sheet.cssRules].some((rule) => rule.selectorText === 'header');
+    } catch {
+      return false;
+    }
+  }),
+  mutedOverride: [...document.styleSheets].some((sheet) => {
+    try {
+      return [...sheet.cssRules].some(
+        (rule) => rule.selectorText === '.text-muted-foreground'
+      );
+    } catch {
+      return false;
+    }
+  }),
+})"""
 
-def wait_settled(page, timeout_ms: int = 2200) -> None:
+
+def wait_settled(page: Any, timeout_ms: int = 2200) -> None:
     page.wait_for_timeout(timeout_ms)
     page.evaluate(
         """async () => {
@@ -42,13 +85,16 @@ def wait_settled(page, timeout_ms: int = 2200) -> None:
     )
 
 
-def run_axe(page, axe_src: str) -> list:
+def run_axe(page: Any, axe_src: str) -> list[Any]:
     page.evaluate(axe_src)
-    result = page.evaluate("""async () => await axe.run(document, { resultTypes: ['violations'] })""")
-    return result.get("violations", [])
+    result = page.evaluate(
+        """async () => await axe.run(document, { resultTypes: ['violations'] })"""
+    )
+    violations = result.get("violations", [])
+    return list(violations)
 
 
-def set_theme(page, theme: str) -> None:
+def set_theme(page: Any, theme: str) -> None:
     if theme == "dark":
         page.evaluate(
             """() => {
@@ -65,7 +111,7 @@ def set_theme(page, theme: str) -> None:
         )
 
 
-def shot(page, name: str, full_page: bool = False) -> str:
+def shot(page: Any, name: str, full_page: bool = False) -> str:
     path = OUT / name
     page.screenshot(path=path, full_page=full_page)
     return str(path.relative_to(ROOT)).replace("\\", "/")
@@ -74,9 +120,9 @@ def shot(page, name: str, full_page: bool = False) -> str:
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     axe_src = urllib.request.urlopen(AXE_URL, timeout=30).read().decode("utf-8")
-    manifest: list[dict] = []
-    report: dict = {
-        "generated_at": datetime.now(timezone.utc).isoformat(),
+    manifest: list[dict[str, Any]] = []
+    report: dict[str, Any] = {
+        "generated_at": datetime.now(UTC).isoformat(),
         "routes": {},
         "nav_isolation": {},
         "viewports": {},
@@ -103,29 +149,27 @@ def main() -> None:
                 key = f"{slug}:{theme}"
                 report["routes"][key] = {
                     "axe_violations": [v["id"] for v in violations],
-                    "sidebar_gap_px": page.evaluate(
-                        """() => document.querySelector('[data-slot=sidebar-gap]')?.getBoundingClientRect().width ?? null"""
-                    ),
-                    "scroll_overflow": page.evaluate(
-                        "() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"
-                    ),
-                    "legacy_header_rule": page.evaluate(
-                        """() => [...document.styleSheets].some((sheet) => {
-                          try { return [...sheet.cssRules].some((rule) => rule.selectorText === 'header'); }
-                          catch { return false; }
-                        })"""
-                    ),
-                    "legacy_muted_override": page.evaluate(
-                        """() => [...document.styleSheets].some((sheet) => {
-                          try { return [...sheet.cssRules].some((rule) => rule.selectorText === '.text-muted-foreground'); }
-                          catch { return false; }
-                        })"""
-                    ),
+                    "sidebar_gap_px": page.evaluate(SIDEBAR_GAP_JS),
+                    "scroll_overflow": page.evaluate(OVERFLOW_JS),
+                    "legacy_header_rule": page.evaluate(LEGACY_HEADER_JS),
+                    "legacy_muted_override": page.evaluate(LEGACY_MUTED_JS),
                 }
                 manifest.extend(
                     [
-                        {"file": viewport_rel, "route": path, "theme": theme, "viewport": "1440x900", "kind": "viewport"},
-                        {"file": full_rel, "route": path, "theme": theme, "viewport": "1440x900", "kind": "full-page"},
+                        {
+                            "file": viewport_rel,
+                            "route": path,
+                            "theme": theme,
+                            "viewport": "1440x900",
+                            "kind": "viewport",
+                        },
+                        {
+                            "file": full_rel,
+                            "route": path,
+                            "theme": theme,
+                            "viewport": "1440x900",
+                            "kind": "full-page",
+                        },
                     ]
                 )
             page.close()
@@ -139,11 +183,17 @@ def main() -> None:
             wait_settled(page)
             rel = shot(page, f"{slug}-light-390x844.png")
             report["viewports"][f"{slug}:390"] = {
-                "overflow": page.evaluate(
-                    "() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"
-                )
+                "overflow": page.evaluate(OVERFLOW_JS),
             }
-            manifest.append({"file": rel, "route": path, "theme": "light", "viewport": "390x844", "kind": "mobile"})
+            manifest.append(
+                {
+                    "file": rel,
+                    "route": path,
+                    "theme": "light",
+                    "viewport": "390x844",
+                    "kind": "mobile",
+                }
+            )
         page.close()
 
         # Tablet + large desktop overview/streaming samples
@@ -154,11 +204,17 @@ def main() -> None:
                 page.locator("h1").first.wait_for(timeout=60_000)
                 wait_settled(page)
                 rel = shot(page, f"{slug}-light-{label}.png")
-                manifest.append({"file": rel, "route": path, "theme": "light", "viewport": label, "kind": "viewport"})
-            report["viewports"][label] = {
-                "overflow": page.evaluate(
-                    "() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1"
+                manifest.append(
+                    {
+                        "file": rel,
+                        "route": path,
+                        "theme": "light",
+                        "viewport": label,
+                        "kind": "viewport",
+                    }
                 )
+            report["viewports"][label] = {
+                "overflow": page.evaluate(OVERFLOW_JS),
             }
             page.close()
 
@@ -176,23 +232,16 @@ def main() -> None:
             "ml": "Machine Learning",
             "evidence": "Evidence",
         }
-        for path, slug in ROUTES[1:]:
-            page.get_by_role("navigation", name="Platform").get_by_role("link", name=labels[slug]).click()
+        for _path, slug in ROUTES[1:]:
+            page.get_by_role("navigation", name="Platform").get_by_role(
+                "link", name=labels[slug]
+            ).click()
             page.locator("h1").first.wait_for(timeout=60_000)
             wait_settled(page, 700)
-            report["nav_isolation"][slug] = page.evaluate(
-                """() => ({
-                  legacyHeader: [...document.styleSheets].some((sheet) => {
-                    try { return [...sheet.cssRules].some((rule) => rule.selectorText === 'header'); }
-                    catch { return false; }
-                  }),
-                  mutedOverride: [...document.styleSheets].some((sheet) => {
-                    try { return [...sheet.cssRules].some((rule) => rule.selectorText === '.text-muted-foreground'); }
-                    catch { return false; }
-                  }),
-                })"""
-            )
-            page.get_by_role("navigation", name="Platform").get_by_role("link", name="Overview").click()
+            report["nav_isolation"][slug] = page.evaluate(NAV_ISOLATION_JS)
+            page.get_by_role("navigation", name="Platform").get_by_role(
+                "link", name="Overview"
+            ).click()
             page.locator("h1").first.wait_for(timeout=60_000)
         page.close()
 
@@ -205,7 +254,9 @@ def main() -> None:
         if sort.count():
             sort.click()
             wait_settled(page, 500)
-            report["interactive"]["overview_dropdown"] = shot(page, "overview-dropdown-open-1440x900.png")
+            report["interactive"]["overview_dropdown"] = shot(
+                page, "overview-dropdown-open-1440x900.png"
+            )
             page.keyboard.press("Escape")
         demo = page.get_by_role("button", name=re.compile("recorded demo", re.I))
         if demo.count() == 0:
@@ -213,7 +264,9 @@ def main() -> None:
         if demo.count():
             demo.first.click()
             wait_settled(page, 600)
-            report["interactive"]["recorded_demo_popover"] = shot(page, "overview-popover-open-1440x900.png")
+            report["interactive"]["recorded_demo_popover"] = shot(
+                page, "overview-popover-open-1440x900.png"
+            )
             page.keyboard.press("Escape")
 
         page.goto(f"{BASE}/streaming/", wait_until="domcontentloaded", timeout=120_000)
@@ -223,19 +276,27 @@ def main() -> None:
         if play.count():
             play.first.click()
             wait_settled(page, 1400)
-            report["interactive"]["streaming_playback"] = shot(page, "streaming-playback-running-1440x900.png")
+            report["interactive"]["streaming_playback"] = shot(
+                page, "streaming-playback-running-1440x900.png"
+            )
         row = page.locator("table tbody tr").first
         if row.count():
             row.click()
             wait_settled(page, 800)
-            report["interactive"]["streaming_inspector"] = shot(page, "streaming-inspector-open-1440x900.png")
+            report["interactive"]["streaming_inspector"] = shot(
+                page, "streaming-inspector-open-1440x900.png"
+            )
             page.keyboard.press("Escape")
 
         page.goto(f"{BASE}/data-sources/", wait_until="domcontentloaded", timeout=120_000)
         page.locator("h1").first.wait_for(timeout=60_000)
         wait_settled(page)
-        report["interactive"]["data_sources_upload"] = shot(page, "data-sources-upload-state-1440x900.png")
-        report["functionality_preserved"].append("data-sources empty import status visible without fabricated rows")
+        report["interactive"]["data_sources_upload"] = shot(
+            page, "data-sources-upload-state-1440x900.png"
+        )
+        report["functionality_preserved"].append(
+            "data-sources empty import status visible without fabricated rows"
+        )
 
         page.goto(f"{BASE}/ml/", wait_until="domcontentloaded", timeout=120_000)
         page.locator("h1").first.wait_for(timeout=60_000)
@@ -244,13 +305,17 @@ def main() -> None:
         if product.count():
             product.click()
             wait_settled(page, 500)
-            report["interactive"]["ml_product_select_light"] = shot(page, "ml-product-select-open-light-1440x900.png")
+            report["interactive"]["ml_product_select_light"] = shot(
+                page, "ml-product-select-open-light-1440x900.png"
+            )
             page.keyboard.press("Escape")
             set_theme(page, "dark")
             wait_settled(page, 400)
             product.click()
             wait_settled(page, 500)
-            report["interactive"]["ml_product_select_dark"] = shot(page, "ml-product-select-open-dark-1440x900.png")
+            report["interactive"]["ml_product_select_dark"] = shot(
+                page, "ml-product-select-open-dark-1440x900.png"
+            )
             page.keyboard.press("Escape")
             set_theme(page, "light")
 
@@ -263,12 +328,16 @@ def main() -> None:
             if trigger.get_attribute("data-state") != "open":
                 trigger.click()
                 wait_settled(page, 500)
-            report["interactive"]["evidence_expanded"] = shot(page, "evidence-expanded-detail-1440x900.png")
+            report["interactive"]["evidence_expanded"] = shot(
+                page, "evidence-expanded-detail-1440x900.png"
+            )
 
         page.goto(f"{BASE}/warehouse/", wait_until="domcontentloaded", timeout=120_000)
         page.locator("h1").first.wait_for(timeout=60_000)
         wait_settled(page, 2800)
-        report["interactive"]["warehouse_charts_settled"] = shot(page, "warehouse-charts-settled-1440x900.png")
+        report["interactive"]["warehouse_charts_settled"] = shot(
+            page, "warehouse-charts-settled-1440x900.png"
+        )
 
         page.close()
         browser.close()
@@ -290,6 +359,18 @@ def main() -> None:
     report["unresolved_axe"] = unresolved
     report["manifest_count"] = len(manifest)
 
+    overview_gap = report["routes"].get("overview:light", {}).get("sidebar_gap_px")
+    nav_leaks = sum(
+        1
+        for value in report["nav_isolation"].values()
+        if value.get("legacyHeader") or value.get("mutedOverride")
+    )
+    mobile_overflow = sum(
+        1
+        for key, value in report["viewports"].items()
+        if key.endswith(":390") and value.get("overflow")
+    )
+
     (OUT / "screenshot-manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
     (OUT / "acceptance-report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     (OUT / "verification-report.md").write_text(
@@ -302,9 +383,9 @@ def main() -> None:
                 "## Results",
                 f"- Routes × themes axe unresolved: **{len(unresolved)}**",
                 f"- Screenshot manifest entries: **{len(manifest)}**",
-                f"- Sidebar gap (sample overview light): **{report['routes'].get('overview:light', {}).get('sidebar_gap_px')}px**",
-                f"- Nav isolation legacy CSS leaks: **{sum(1 for v in report['nav_isolation'].values() if v.get('legacyHeader') or v.get('mutedOverride'))}**",
-                f"- Mobile overflow routes: **{sum(1 for k, v in report['viewports'].items() if k.endswith(':390') and v.get('overflow'))}**",
+                f"- Sidebar gap (sample overview light): **{overview_gap}px**",
+                f"- Nav isolation legacy CSS leaks: **{nav_leaks}**",
+                f"- Mobile overflow routes: **{mobile_overflow}**",
                 "",
                 "## Interactive captures",
                 *[f"- {k}: `{v}`" for k, v in report["interactive"].items()],
@@ -317,7 +398,16 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    print(json.dumps({"report": str(OUT / "acceptance-report.json"), "unresolved_axe": unresolved, "shots": len(manifest)}, indent=2))
+    print(
+        json.dumps(
+            {
+                "report": str(OUT / "acceptance-report.json"),
+                "unresolved_axe": unresolved,
+                "shots": len(manifest),
+            },
+            indent=2,
+        )
+    )
     if unresolved:
         raise SystemExit(1)
 
