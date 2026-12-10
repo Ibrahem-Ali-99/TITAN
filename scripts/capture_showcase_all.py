@@ -60,7 +60,9 @@ def main() -> None:
                 desktop.goto(url, wait_until="domcontentloaded", timeout=60_000)
                 if slug in {"overview", "warehouse", "monitoring", "ml"}:
                     try:
-                        desktop.wait_for_selector(".recharts-responsive-container svg path", timeout=8_000)
+                        desktop.wait_for_selector(
+                            ".recharts-responsive-container svg path", timeout=8_000
+                        )
                     except Exception:
                         desktop.wait_for_timeout(1200)
                 else:
