@@ -36,7 +36,7 @@ def main() -> None:
         if not OUT.exists():
             raise SystemExit(f"missing export directory {OUT}; run npm run build:showcase first")
         server = subprocess.Popen(
-            "npx --yes serve \"%s\" -l 4173" % OUT,
+            f'npx --yes serve "{OUT}" -l 4173',
             cwd=ROOT / "apps" / "web",
             shell=True,
         )
@@ -59,7 +59,10 @@ def main() -> None:
 
             def on_request(req) -> None:
                 parsed = urlparse(req.url)
-                if parsed.hostname in ("localhost", "127.0.0.1") and parsed.port not in (None, allowed_port):
+                if parsed.hostname in ("localhost", "127.0.0.1") and parsed.port not in (
+                    None,
+                    allowed_port,
+                ):
                     bad_requests.append(req.url)
                 for infra in (":8000", ":8123", ":9090", ":5432"):
                     if infra in req.url:

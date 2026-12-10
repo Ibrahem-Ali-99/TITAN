@@ -6,7 +6,13 @@ ROOT = Path(__file__).resolve().parents[1]
 SKIP = {".git", ".venv", "node_modules"}
 MARKERS = ("BEGIN PRIVATE KEY", "BEGIN RSA PRIVATE KEY", "AKIA")
 ENV_EXAMPLES = {".env.example", ".env.clone.example", ".env.showcase.example"}
-FIXTURE_FORBIDDEN = ("Bearer ", "titan_dev_password", "TITAN_READ_TOKEN", "TITAN_WRITE_TOKEN", "TITAN_ADMIN_TOKEN")
+FIXTURE_FORBIDDEN = (
+    "Bearer ",
+    "titan_dev_password",
+    "TITAN_READ_TOKEN",
+    "TITAN_WRITE_TOKEN",
+    "TITAN_ADMIN_TOKEN",
+)
 
 
 def main() -> None:
@@ -28,7 +34,11 @@ def _scan_file(path: Path) -> None:
     for marker in MARKERS:
         if marker in text:
             raise SystemExit(f"{path} contains {marker}")
-    if "showcase/fixtures" in path.as_posix() or "showcase" in path.parts and path.suffix == ".json":
+    if (
+        "showcase/fixtures" in path.as_posix()
+        or "showcase" in path.parts
+        and path.suffix == ".json"
+    ):
         for marker in FIXTURE_FORBIDDEN:
             if marker in text:
                 raise SystemExit(f"{path} contains {marker}")

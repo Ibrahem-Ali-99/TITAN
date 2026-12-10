@@ -71,7 +71,8 @@ def main() -> None:
         "methodology": (
             "Isolated Compose project with synthetic forecasting profile; "
             "Bronze/Silver Spark availableNow; titan_warehouse and titan_ml; "
-            "GET responses captured from live API; event-replay.jsonl from PostgreSQL commerce_events."
+            "GET responses captured from live API; "
+            "event-replay.jsonl from PostgreSQL commerce_events."
         ),
         "fixture_hashes": {"snapshot_sha256": snapshot_sha, "replay_sha256": replay_sha},
     }
@@ -81,14 +82,21 @@ def main() -> None:
     (FIXTURES / "api-manifest.json").write_text(
         MANIFEST_DOC.read_text(encoding="utf-8"), encoding="utf-8"
     )
-    print(json.dumps({"recorded": len(responses), "replay_lines": replay_text.count(chr(10)), "manifest": manifest}, indent=2))
+    print(
+        json.dumps(
+            {
+                "recorded": len(responses),
+                "replay_lines": replay_text.count(chr(10)),
+                "manifest": manifest,
+            },
+            indent=2,
+        )
+    )
 
 
 def _git_commit() -> str:
     try:
-        return (
-            subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-        )
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     except (subprocess.CalledProcessError, FileNotFoundError):
         return "unknown"
 
@@ -171,7 +179,19 @@ def _run_stack_pipeline(api_base: str) -> None:
     _run(compose + ["--profile", "processing", "run", "--rm", "lake-init"], env=env)
     load_env_for_host(env)
     _run(
-        [sys.executable, "-m", "event_generator", "--profile", PROFILE, "--history-days", str(HISTORY_DAYS), "--seed", str(SEED), "--rate", "0"],
+        [
+            sys.executable,
+            "-m",
+            "event_generator",
+            "--profile",
+            PROFILE,
+            "--history-days",
+            str(HISTORY_DAYS),
+            "--seed",
+            str(SEED),
+            "--rate",
+            "0",
+        ],
         env=env,
     )
     _run(compose + ["--profile", "processing", "run", "--rm", "spark-bronze"], env=env)
@@ -196,7 +216,9 @@ def _verify_ready(api_base: str) -> None:
         raise SystemExit(f"warehouse not ready: {warehouse!r}")
     runs = _json_get(api_base, "/api/v1/quality/runs?limit=40")
     publication = warehouse.get("warehouse_publication_id")
-    matched = next((r for r in runs.get("runs", []) if r.get("warehouse_publication_id") == publication), None)
+    matched = next(
+        (r for r in runs.get("runs", []) if r.get("warehouse_publication_id") == publication), None
+    )
     if not matched or matched.get("status") != "passed":
         raise SystemExit(f"quality gate not passed for publication {publication}: {matched!r}")
     stats = _json_get(api_base, "/api/v1/ingestion/stats")
@@ -273,33 +295,32 @@ def _export_replay_bundle() -> str:
     import psycopg
 
     lines: list[str] = []
-    with psycopg.connect(dsn) as conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                """
+    with psycopg.connect(dsn) as conn, conn.cursor() as cur:
+        cur.execute(
+            """
                 SELECT event_id::text, event_type, disposition, kafka_topic, kafka_partition,
                        kafka_offset, ingested_at::text, event_envelope::text
                 FROM commerce_events
                 ORDER BY ingested_at ASC
                 LIMIT 800
                 """
-            )
-            for row in cur.fetchall():
-                lines.append(
-                    json.dumps(
-                        {
-                            "event_id": row[0],
-                            "event_type": row[1],
-                            "disposition": row[2],
-                            "kafka_topic": row[3],
-                            "kafka_partition": row[4],
-                            "kafka_offset": row[5],
-                            "ingested_at": row[6],
-                            "envelope": json.loads(row[7]) if row[7] else None,
-                        },
-                        default=str,
-                    )
+        )
+        for row in cur.fetchall():
+            lines.append(
+                json.dumps(
+                    {
+                        "event_id": row[0],
+                        "event_type": row[1],
+                        "disposition": row[2],
+                        "kafka_topic": row[3],
+                        "kafka_partition": row[4],
+                        "kafka_offset": row[5],
+                        "ingested_at": row[6],
+                        "envelope": json.loads(row[7]) if row[7] else None,
+                    },
+                    default=str,
                 )
+            )
     if not lines:
         raise SystemExit("replay export found zero commerce_events rows")
     return "\n".join(lines) + "\n"
