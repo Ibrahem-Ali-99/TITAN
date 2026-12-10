@@ -208,6 +208,8 @@ def main() -> None:
                 """() => {
                   const text = document.body.innerText;
                   return {
+                    hasValidationChecks: text.includes('Validation checks'),
+                    hasValidationFindings: text.includes('Validation findings'),
                     hasWarehouseOrderItems: text.includes('Warehouse order items'),
                     hasWhOrderItems: /\\bWh Order Items\\b/.test(text),
                     hasBlockingIfFailed: text.includes('Blocking if failed'),
@@ -229,6 +231,8 @@ def main() -> None:
                 }"""
             )
             report["data_quality"] = dq
+            assert dq["hasValidationChecks"], "expected Validation checks heading"
+            assert not dq["hasValidationFindings"], "legacy Validation findings heading present"
             assert dq["hasWarehouseOrderItems"], "expected human-readable warehouse order items"
             assert not dq["hasWhOrderItems"], "legacy Wh Order Items label still present"
             assert dq["hasBlockingIfFailed"], "successful blocking checks need Blocking if failed"
@@ -253,14 +257,24 @@ def main() -> None:
             page.locator("h1").first.wait_for(timeout=60_000)
             set_theme(page, "dark")
             wait_settled(page, 1500)
-            trigger = page.locator('[data-slot="accordion-trigger"]').first
-            if trigger.count():
-                if trigger.get_attribute("data-state") != "open":
-                    trigger.click()
-                    wait_settled(page, 500)
+            evidence_btn = page.get_by_role("button", name="Evidence").first
+            if evidence_btn.count():
+                evidence_btn.click()
+                wait_settled(page, 700)
+                expanded = page.locator("[id^=quality-evidence-]").first
+                assert expanded.count(), "expanded evidence row missing"
+                box = expanded.bounding_box()
+                assert box and box["width"] > 700, "expanded evidence should span the table width"
                 report["interactive"]["dq_evidence_expanded"] = shot(
                     page, "data-quality-evidence-expanded-dark-1440x900.png"
                 )
+                report["interactive"]["dq_evidence_expanded_light"] = None
+                set_theme(page, "light")
+                wait_settled(page, 500)
+                report["interactive"]["dq_evidence_expanded_light"] = shot(
+                    page, "data-quality-evidence-expanded-light-1440x900.png"
+                )
+                set_theme(page, "dark")
 
             page.goto(f"{base}/evidence/", wait_until="domcontentloaded", timeout=120_000)
             page.locator("h1").first.wait_for(timeout=60_000)

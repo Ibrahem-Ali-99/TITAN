@@ -24,7 +24,12 @@ type EvidenceRow = {
   reproduce?: string;
   /** Dominant display value for featured cards (exact measured scope). */
   primary: string;
+  /** Numeric/headline portion rendered in mono; unit rendered beside it. */
+  primaryValue: string;
+  primaryUnit?: string;
   secondary?: string;
+  /** Benchmark scope shown under the headline metric. */
+  scope?: string;
 };
 
 const MONITOR_BEFORE_MS = 119.4;
@@ -38,7 +43,10 @@ const EVIDENCE_ROWS: EvidenceRow[] = [
     title: "Kafka producer acknowledgements",
     headline: "1,184.964 ack/s · 5,000 records · 4.22 s",
     primary: "1,184.964 ack/s",
+    primaryValue: "1,184.964",
+    primaryUnit: "ack/s",
     secondary: "5,000 records · 4.22 s",
+    scope: "Isolated Kafka acknowledgement throughput",
     measured: "Producer callback latency on isolated topic titan.benchmark.acks (ingestion does not consume this topic).",
     workload: "AMD Ryzen 7 9800X3D · 32 GB RAM · local Docker Kafka · seed 71022 · 2026-11-22.",
     limits: "Not end-to-end throughput, warehouse freshness, or HTTP latency.",
@@ -50,7 +58,10 @@ const EVIDENCE_ROWS: EvidenceRow[] = [
     title: "Monitoring /metrics scrape latency",
     headline: "p50 119.4 ms → 13.4 ms after collector offload",
     primary: "119.4 → 13.4 ms",
+    primaryValue: "119.4 → 13.4",
+    primaryUnit: "ms",
     secondary: "p50 after collector offload",
+    scope: "Observability scrape path only",
     measured: "GET /metrics wall time while observability collectors run; after moving collection off the request path.",
     workload: "Development API with observability profile · 2026-11-23.",
     limits: "Not user-facing API latency or a capacity SLO.",
@@ -62,7 +73,9 @@ const EVIDENCE_ROWS: EvidenceRow[] = [
     title: "Sustained ingestion persistence",
     headline: "Up to 100/s for 10 s · 1,000 ack + 1,000 persisted · final lag 0",
     primary: "100/s · lag 0",
+    primaryValue: "100/s · lag 0",
     secondary: "1,000 ack + 1,000 persisted · 10 s",
+    scope: "Ack + durable persistence reconciliation",
     measured: "Kafka acknowledgement tracked separately from durable commerce_events reconciliation per phase.",
     workload: "Isolated project titan-clone · seed 20261123 · corrected runner.",
     limits: "10-second phases; not a soak test or production capacity claim.",
@@ -74,7 +87,10 @@ const EVIDENCE_ROWS: EvidenceRow[] = [
     title: "End-to-end warehouse publication",
     headline: "Silver → ClickHouse + dbt + quality ≈14–16 s (isolated clone sample)",
     primary: "≈14–16 s",
+    primaryValue: "≈14–16",
+    primaryUnit: "s",
     secondary: "Silver → ClickHouse + dbt + quality",
+    scope: "End-to-end pipeline performance",
     measured: "Wall-clock warehouse publish including dbt model builds and quality gate.",
     workload: "titan-clone after deterministic ingest · performance-engineering run.",
     limits: "Dominated by dbt invocation overhead; single-workstation sample.",
@@ -86,6 +102,7 @@ const EVIDENCE_ROWS: EvidenceRow[] = [
     title: "Spark checkpoint recovery",
     headline: "SIGKILL after Parquet copy · one commit for 9 records · PG/CH agree",
     primary: "1 commit · 9 records",
+    primaryValue: "1 commit · 9 records",
     secondary: "SIGKILL recovery · PG/CH agree",
     measured: "Bronze batch commit visibility and serving counts after driver kill.",
     workload: "Isolated spark-crash scenario · documented orders/items/currencies.",
@@ -97,6 +114,7 @@ const EVIDENCE_ROWS: EvidenceRow[] = [
     title: "Idempotent replay",
     headline: "Duplicate event_id does not create a second accepted order",
     primary: "No duplicate order",
+    primaryValue: "No duplicate order",
     secondary: "Duplicate event_id rejected",
     measured: "PostgreSQL disposition semantics and replay audit rows.",
     workload: "Protected staging acceptance and ingestion hub operations.",
@@ -108,6 +126,7 @@ const EVIDENCE_ROWS: EvidenceRow[] = [
     title: "Quality-gated publication",
     headline: "Failed quality runs do not move wh_active; injected faults remain staged",
     primary: "wh_active blocked",
+    primaryValue: "wh_active blocked",
     secondary: "Failed gates stay staged",
     measured: "Blocking quality gate before publication exchange.",
     workload: "Isolated CI and manual fault injection audits.",
@@ -119,6 +138,7 @@ const EVIDENCE_ROWS: EvidenceRow[] = [
     title: "PostgreSQL ↔ ClickHouse reconciliation",
     headline: "Serving snapshot currency-separated totals match across stores",
     primary: "Totals match",
+    primaryValue: "Totals match",
     secondary: "Currency-separated serving snapshot",
     measured: "Acceptance checks on active warehouse_publication_id.",
     workload: "Release candidate and engineering audits (e.g. 362 orders sample).",
@@ -130,6 +150,7 @@ const EVIDENCE_ROWS: EvidenceRow[] = [
     title: "Disaster recovery drills",
     headline: "Kafka, Postgres, MinIO, ClickHouse restore evidence committed",
     primary: "4-store restore",
+    primaryValue: "4-store restore",
     secondary: "Kafka · Postgres · MinIO · ClickHouse",
     measured: "Component and coordinated recovery workflows with isolated projects.",
     workload: "GitHub Actions DR workflows and benchmarks/*-dr.json artefacts.",
@@ -141,6 +162,7 @@ const EVIDENCE_ROWS: EvidenceRow[] = [
     title: "Automated testing & CI",
     headline: "Ruff, mypy, pytest, web build, Dagster validate, integration pipelines",
     primary: "Full CI suite",
+    primaryValue: "Full CI suite",
     secondary: "Ruff · mypy · pytest · web · Dagster",
     measured: "Hosted CI and documented workstation suites.",
     workload: ".github/workflows/ci.yml plus full-pipeline-ci and spark-image workflows.",
@@ -227,16 +249,24 @@ function MonitoringLatencyCompare() {
 
 function AchievementCard({ row }: { row: EvidenceRow }) {
   return (
-    <Card className="h-full min-h-[9.5rem] gap-0 py-0">
-      <CardHeader className="flex h-full flex-col gap-3 px-5 py-5">
-        <CardDescription className="text-xs leading-snug font-medium tracking-wide uppercase">
+    <Card className="h-full min-h-0 gap-0 py-0 md:min-h-[9.25rem]">
+      <CardHeader className="flex h-full flex-col gap-2 px-3 py-3 md:gap-3 md:px-5 md:py-5">
+        <CardDescription className="text-[10px] leading-snug font-medium tracking-wide uppercase md:text-xs">
           {row.title}
         </CardDescription>
-        <CardTitle className="font-mono text-2xl leading-none font-semibold tracking-tight tabular-nums sm:text-[1.65rem]">
-          {row.primary}
+        <CardTitle className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 leading-none font-semibold tracking-tight">
+          <span className="font-mono text-xl tabular-nums md:text-[1.65rem]">{row.primaryValue}</span>
+          {row.primaryUnit ? (
+            <span className="text-muted-foreground font-mono text-sm font-medium tabular-nums md:text-base">
+              {row.primaryUnit}
+            </span>
+          ) : null}
         </CardTitle>
+        {row.scope ? (
+          <p className="text-foreground/80 text-[11px] leading-snug font-medium md:text-xs">{row.scope}</p>
+        ) : null}
         {row.secondary ? (
-          <p className="text-muted-foreground mt-auto text-xs leading-snug">{row.secondary}</p>
+          <p className="text-muted-foreground mt-auto text-[11px] leading-snug md:text-xs">{row.secondary}</p>
         ) : null}
       </CardHeader>
     </Card>
@@ -294,8 +324,8 @@ export function EvidenceDashboard() {
       description="Measured repository outcomes first. Methodology, limits, and reproduction stay in expandable details."
       aside={<StatusBadge tone="info">Verified artefacts</StatusBadge>}
     >
-      <PageSection className="flex flex-col gap-6">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <PageSection className="flex flex-col gap-4 md:gap-6">
+        <div className="grid grid-cols-2 gap-2 md:gap-3 xl:grid-cols-4">
           {featured.map((row) => (
             <AchievementCard key={row.id} row={row} />
           ))}

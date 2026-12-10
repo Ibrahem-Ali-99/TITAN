@@ -3,9 +3,10 @@
 Generated from static showcase export on branch `fix/showcase-final-polish`.
 
 ## Changes
-- Data Quality: Passed stays green; successful blocking checks show neutral **Blocking if failed**; red **Blocks publication** only on failed+blocking rows. Severity tones independent (Informational blue, Major amber, Critical red). Human-readable dataset/check names; currency evidence listed per currency.
-- Evidence: stronger benchmark typography, consistent card heights, clearer latency comparison, tighter expandable sections; exact measured scope preserved.
-- Theme: `defaultTheme="dark"`, `html` starts with `dark` + `bg-background` to avoid light FOUC; light mode remains available via toggle and persisted preference.
+- Data Quality: expanded evidence renders as a full-width table row (`colSpan` across all columns) beneath the selected check; technical IDs and evidence text wrap on desktop and mobile. Table heading is **Validation checks**.
+- Mobile KPIs (Data Quality + Evidence): denser padding and responsive two-column layouts where values fit without clipping; desktop layouts preserved.
+- Evidence benchmarks: numeric value and unit typography kept consistent; benchmark scope shown directly under headline metrics (isolated Kafka acknowledgement throughput vs end-to-end pipeline performance). Exact measured values and limitations preserved.
+- Prior polish retained: semantic DQ badges, dark default + persisted preference, shadcn shell.
 
 ## Results
 - First-visit dark: **true**
@@ -15,5 +16,7 @@ Generated from static showcase export on branch `fix/showcase-final-polish`.
 - Console errors / live infra requests: **0**
 - typecheck · lint · unit · showcase contracts · secret scan · browser acceptance: **pass**
 
-## Screenshots
-See `docs/assets/showcase-final-polish/` (viewport + full-page DQ/Evidence light+dark, mobile, expanded evidence, dark dropdown).
+## Screenshots inspected
+- `data-quality-evidence-expanded-dark-1440x900.png` / `…-light-…`: full-width expanded evidence under the check; no last-cell clipping.
+- `data-quality-dark-390x844.png` / `evidence-dark-390x844.png`: two-column KPI density without clipping.
+- `evidence-dark-1440x900.png`: value/unit consistency and scope lines under headline metrics.

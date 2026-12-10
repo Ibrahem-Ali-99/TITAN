@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { ChevronDown } from "lucide-react";
 
 import { PageFrame, PageSection } from "@/components/page-frame";
 import { StatusBadge, severityToneFromLevel } from "@/components/status-badge";
@@ -11,6 +12,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -26,7 +28,7 @@ import { CopyId } from "@/components/copy-id";
 import { formatDatasetLabel, formatPublicationSummary, formatSeverityLabel } from "@/lib/presentation/format";
 import { ApiError, getJson } from "@/lib/api";
 import type { IngestionStats, WarehouseStatus } from "@/lib/types";
-import { formatCount, formatUtc } from "@/lib/utils";
+import { cn, formatCount, formatUtc } from "@/lib/utils";
 
 type QualityRun = {
   run_id: string;
@@ -60,6 +62,7 @@ export function QualityDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
+  const [expandedFindingId, setExpandedFindingId] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -170,18 +173,25 @@ export function QualityDashboard() {
       ) : null}
 
       <PageSection>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Card className={currentPassed ? "border-emerald-500/30" : current ? "border-red-500/30" : undefined}>
-            <CardHeader className="pb-2">
+        <div className="grid grid-cols-2 gap-2 md:gap-4 xl:grid-cols-4">
+          <Card
+            className={cn(
+              "gap-0 py-0",
+              currentPassed ? "border-emerald-500/30" : current ? "border-red-500/30" : undefined,
+            )}
+          >
+            <CardHeader className="gap-1 px-3 py-3 md:px-4 md:py-4">
               <CardDescription>Current gate</CardDescription>
-              <CardTitle className="text-2xl font-semibold">{currentPassed ? "Pass" : current ? "Fail" : "—"}</CardTitle>
+              <CardTitle className="text-xl font-semibold md:text-2xl">
+                {currentPassed ? "Pass" : current ? "Fail" : "—"}
+              </CardTitle>
               <CardAction>
                 <StatusBadge tone={currentPassed ? "ok" : current ? "bad" : "warn"}>
                   {current?.status ?? "unknown"}
                 </StatusBadge>
               </CardAction>
             </CardHeader>
-            <CardFooter className="text-muted-foreground text-xs">
+            <CardFooter className="text-muted-foreground px-3 pt-0 pb-3 text-[11px] md:px-4 md:pb-4 md:text-xs">
               {current?.finished_at ? formatUtc(current.finished_at) : "No validation timestamp"}
             </CardFooter>
           </Card>
@@ -209,7 +219,7 @@ export function QualityDashboard() {
         <Card>
           <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <CardTitle>Validation findings</CardTitle>
+              <CardTitle>Validation checks</CardTitle>
               <CardDescription>
                 {inspectedRun
                   ? `Current gate run · ${formatUtc(inspectedRun.finished_at) ?? "in progress"}`
@@ -243,90 +253,129 @@ export function QualityDashboard() {
                       <TableHead className="w-[9.5rem]">Result</TableHead>
                       <TableHead className="w-[8rem]">Severity</TableHead>
                       <TableHead className="min-w-[12rem]">Evidence</TableHead>
-                      <TableHead className="w-[7rem]">Details</TableHead>
+                      <TableHead className="w-[6.5rem]">Details</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {inspectedFindings.map((finding) => (
-                      <TableRow key={finding.id} className="align-top">
-                        <TableCell className="py-3">
-                          <p className="leading-snug font-medium">{humanizeRule(finding.check_id)}</p>
-                          <p className="text-muted-foreground mt-0.5 text-xs leading-snug">
-                            {humanizeType(finding.check_type)}
-                          </p>
-                        </TableCell>
-                        <TableCell className="py-3 text-sm leading-snug">
-                          {formatDatasetLabel(finding.dataset)}
-                        </TableCell>
-                        <TableCell className="py-3">
-                          <div className="flex flex-col items-start gap-1.5">
-                            <StatusBadge
-                              tone={finding.passed ? "ok" : "bad"}
-                              className="h-5 px-2 text-[11px] leading-none"
-                            >
-                              {finding.passed ? "Passed" : "Failed"}
-                            </StatusBadge>
-                            {finding.passed && finding.blocks_publication ? (
+                    {inspectedFindings.map((finding) => {
+                      const expanded = expandedFindingId === finding.id;
+                      return (
+                        <Fragment key={finding.id}>
+                          <TableRow
+                            className="align-top"
+                            data-state={expanded ? "selected" : undefined}
+                          >
+                            <TableCell className="py-3 whitespace-normal">
+                              <p className="leading-snug font-medium">
+                                {humanizeRule(finding.check_id)}
+                              </p>
+                              <p className="text-muted-foreground mt-0.5 text-xs leading-snug">
+                                {humanizeType(finding.check_type)}
+                              </p>
+                            </TableCell>
+                            <TableCell className="py-3 text-sm leading-snug whitespace-normal">
+                              {formatDatasetLabel(finding.dataset)}
+                            </TableCell>
+                            <TableCell className="py-3 whitespace-normal">
+                              <div className="flex flex-col items-start gap-1.5">
+                                <StatusBadge
+                                  tone={finding.passed ? "ok" : "bad"}
+                                  className="h-5 px-2 text-[11px] leading-none"
+                                >
+                                  {finding.passed ? "Passed" : "Failed"}
+                                </StatusBadge>
+                                {finding.passed && finding.blocks_publication ? (
+                                  <StatusBadge
+                                    tone="neutral"
+                                    className="h-5 px-2 text-[11px] leading-none font-normal"
+                                  >
+                                    Blocking if failed
+                                  </StatusBadge>
+                                ) : null}
+                                {!finding.passed && finding.blocks_publication ? (
+                                  <StatusBadge
+                                    tone="bad"
+                                    className="h-5 px-2 text-[11px] leading-none"
+                                  >
+                                    Blocks publication
+                                  </StatusBadge>
+                                ) : null}
+                              </div>
+                            </TableCell>
+                            <TableCell className="py-3 whitespace-normal">
                               <StatusBadge
-                                tone="neutral"
-                                className="h-5 px-2 text-[11px] leading-none font-normal"
-                              >
-                                Blocking if failed
-                              </StatusBadge>
-                            ) : null}
-                            {!finding.passed && finding.blocks_publication ? (
-                              <StatusBadge
-                                tone="bad"
+                                tone={severityToneFromLevel(finding.severity)}
                                 className="h-5 px-2 text-[11px] leading-none"
                               >
-                                Blocks publication
+                                {formatSeverityLabel(finding.severity)}
                               </StatusBadge>
-                            ) : null}
-                          </div>
-                        </TableCell>
-                        <TableCell className="py-3">
-                          <StatusBadge
-                            tone={severityToneFromLevel(finding.severity)}
-                            className="h-5 px-2 text-[11px] leading-none"
-                          >
-                            {formatSeverityLabel(finding.severity)}
-                          </StatusBadge>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground py-3 text-xs leading-snug">
-                          {summarizeFinding(finding)}
-                        </TableCell>
-                        <TableCell className="py-3">
-                          <Accordion type="single" collapsible>
-                            <AccordionItem value={`evidence-${finding.id}`} className="border-0">
-                              <AccordionTrigger className="py-1 text-xs hover:no-underline">
+                            </TableCell>
+                            <TableCell className="text-muted-foreground py-3 text-xs leading-snug whitespace-normal">
+                              {summarizeFinding(finding)}
+                            </TableCell>
+                            <TableCell className="py-3 whitespace-normal">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 gap-1 px-2 text-xs"
+                                aria-expanded={expanded}
+                                aria-controls={`quality-evidence-${finding.id}`}
+                                onClick={() =>
+                                  setExpandedFindingId(expanded ? null : finding.id)
+                                }
+                              >
                                 Evidence
-                              </AccordionTrigger>
-                              <AccordionContent className="text-muted-foreground space-y-2 text-xs">
-                                <p>{finding.detail || "No explanation recorded."}</p>
-                                <p>
-                                  Rule ID: <code className="font-mono">{finding.check_id}</code>
-                                </p>
-                                <p>
-                                  Dataset: <code className="font-mono">{finding.dataset}</code>
-                                </p>
-                                <p>
-                                  Business ID:{" "}
-                                  <code className="font-mono">{finding.business_id ?? "—"}</code>
-                                </p>
-                                <div>
-                                  <p className="mb-1">Observed</p>
-                                  <EvidenceBlock value={finding.observed} />
+                                <ChevronDown
+                                  className={cn(
+                                    "size-3.5 transition-transform",
+                                    expanded ? "rotate-180" : undefined,
+                                  )}
+                                  aria-hidden
+                                />
+                              </Button>
+                            </TableCell>
+                          </TableRow>
+                          {expanded ? (
+                            <TableRow className="bg-muted/30 hover:bg-muted/30">
+                              <TableCell
+                                colSpan={6}
+                                id={`quality-evidence-${finding.id}`}
+                                className="px-4 py-4 whitespace-normal"
+                              >
+                                <div className="text-muted-foreground grid gap-3 text-xs sm:grid-cols-2">
+                                  <p className="text-foreground/90 sm:col-span-2">
+                                    {finding.detail || "No explanation recorded."}
+                                  </p>
+                                  <p className="min-w-0 break-words">
+                                    Rule ID:{" "}
+                                    <code className="font-mono break-all">{finding.check_id}</code>
+                                  </p>
+                                  <p className="min-w-0 break-words">
+                                    Dataset:{" "}
+                                    <code className="font-mono break-all">{finding.dataset}</code>
+                                  </p>
+                                  <p className="min-w-0 break-words sm:col-span-2">
+                                    Business ID:{" "}
+                                    <code className="font-mono break-all">
+                                      {finding.business_id ?? "—"}
+                                    </code>
+                                  </p>
+                                  <div className="min-w-0">
+                                    <p className="text-foreground/80 mb-1 font-medium">Observed</p>
+                                    <EvidenceBlock value={finding.observed} />
+                                  </div>
+                                  <div className="min-w-0">
+                                    <p className="text-foreground/80 mb-1 font-medium">Expected</p>
+                                    <EvidenceBlock value={finding.expected} />
+                                  </div>
                                 </div>
-                                <div>
-                                  <p className="mb-1">Expected</p>
-                                  <EvidenceBlock value={finding.expected} />
-                                </div>
-                              </AccordionContent>
-                            </AccordionItem>
-                          </Accordion>
-                        </TableCell>
-                      </TableRow>
-                    ))}
+                              </TableCell>
+                            </TableRow>
+                          ) : null}
+                        </Fragment>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
@@ -474,12 +523,16 @@ function SummaryMetric({
   footnote?: string;
 }) {
   return (
-    <Card>
-      <CardHeader className="pb-2">
+    <Card className="gap-0 py-0">
+      <CardHeader className="gap-1 px-3 py-3 md:px-4 md:py-4">
         <CardDescription>{label}</CardDescription>
-        <CardTitle className="text-2xl font-semibold tabular-nums">{value}</CardTitle>
+        <CardTitle className="text-xl font-semibold tabular-nums md:text-2xl">{value}</CardTitle>
       </CardHeader>
-      {footnote ? <CardFooter className="text-muted-foreground text-xs">{footnote}</CardFooter> : null}
+      {footnote ? (
+        <CardFooter className="text-muted-foreground px-3 pt-0 pb-3 text-[11px] md:px-4 md:pb-4 md:text-xs">
+          {footnote}
+        </CardFooter>
+      ) : null}
     </Card>
   );
 }

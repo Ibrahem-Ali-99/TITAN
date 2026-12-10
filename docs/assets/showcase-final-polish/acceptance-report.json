@@ -1,6 +1,6 @@
 {
-  "generated_at": "2026-12-10T19:26:20.472759+00:00",
-  "base_url": "http://127.0.0.1:62347/TITAN",
+  "generated_at": "2026-12-10T19:34:16.682927+00:00",
+  "base_url": "http://127.0.0.1:49495/TITAN",
   "routes": {
     "overview:dark": {
       "h1": "Overview",
@@ -114,6 +114,8 @@
     }
   },
   "data_quality": {
+    "hasValidationChecks": true,
+    "hasValidationFindings": false,
     "hasWarehouseOrderItems": true,
     "hasWhOrderItems": false,
     "hasBlockingIfFailed": true,
@@ -166,6 +168,7 @@
   },
   "interactive": {
     "dq_evidence_expanded": "docs/assets/showcase-final-polish/data-quality-evidence-expanded-dark-1440x900.png",
+    "dq_evidence_expanded_light": "docs/assets/showcase-final-polish/data-quality-evidence-expanded-light-1440x900.png",
     "evidence_expanded": "docs/assets/showcase-final-polish/evidence-expanded-dark-1440x900.png",
     "overview_dropdown_dark": "docs/assets/showcase-final-polish/overview-dropdown-dark-1440x900.png"
   },
