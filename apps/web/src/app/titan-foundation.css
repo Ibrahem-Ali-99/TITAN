@@ -349,32 +349,32 @@ table th {
   border-color: var(--border);
 }
 
-[data-slot='select-item'] {
+.legacy-titan-app [data-slot='select-item'] {
   color: var(--text);
 }
 
-[data-slot='select-item'][data-highlighted] {
+.legacy-titan-app [data-slot='select-item'][data-highlighted] {
   background: var(--accent-muted);
   color: var(--text);
 }
 
-.popover,
-.bg-popover,
-[data-slot='select-content'] {
+.legacy-titan-app .popover,
+.legacy-titan-app .bg-popover,
+.legacy-titan-app [data-slot='select-content'] {
   background: var(--card) !important;
   color: var(--text) !important;
   border-color: var(--border) !important;
 }
 
-.text-muted-foreground {
+.legacy-titan-app .text-muted-foreground {
   color: var(--muted) !important;
 }
 
-.border-input {
+.legacy-titan-app .border-input {
   border-color: var(--border) !important;
 }
 
-.dark\:bg-input\/30 {
+.legacy-titan-app .dark\:bg-input\/30 {
   background: var(--raised) !important;
 }
 

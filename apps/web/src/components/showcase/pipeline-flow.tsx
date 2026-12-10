@@ -1,5 +1,7 @@
 "use client";
 
+import "@/components/showcase/pipeline-flow-theme.css";
+
 import Link from "next/link";
 import { formatPublicationSummary } from "@/lib/presentation/format";
 import type { ArchNode } from "@/components/showcase/architecture-map";

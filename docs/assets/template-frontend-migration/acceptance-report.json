@@ -1,0 +1,220 @@
+{
+  "generated_at": "2026-12-10T18:48:33.602455+00:00",
+  "routes": {
+    "overview:light": {
+      "axe_violations": [],
+      "sidebar_gap_px": 288,
+      "scroll_overflow": false,
+      "legacy_header_rule": false,
+      "legacy_muted_override": false
+    },
+    "streaming:light": {
+      "axe_violations": [],
+      "sidebar_gap_px": 288,
+      "scroll_overflow": false,
+      "legacy_header_rule": false,
+      "legacy_muted_override": false
+    },
+    "data-sources:light": {
+      "axe_violations": [],
+      "sidebar_gap_px": 288,
+      "scroll_overflow": false,
+      "legacy_header_rule": false,
+      "legacy_muted_override": false
+    },
+    "pipelines:light": {
+      "axe_violations": [],
+      "sidebar_gap_px": 288,
+      "scroll_overflow": false,
+      "legacy_header_rule": false,
+      "legacy_muted_override": false
+    },
+    "warehouse:light": {
+      "axe_violations": [],
+      "sidebar_gap_px": 288,
+      "scroll_overflow": false,
+      "legacy_header_rule": false,
+      "legacy_muted_override": false
+    },
+    "data-quality:light": {
+      "axe_violations": [],
+      "sidebar_gap_px": 288,
+      "scroll_overflow": false,
+      "legacy_header_rule": false,
+      "legacy_muted_override": false
+    },
+    "monitoring:light": {
+      "axe_violations": [],
+      "sidebar_gap_px": 288,
+      "scroll_overflow": false,
+      "legacy_header_rule": false,
+      "legacy_muted_override": false
+    },
+    "ml:light": {
+      "axe_violations": [],
+      "sidebar_gap_px": 288,
+      "scroll_overflow": false,
+      "legacy_header_rule": false,
+      "legacy_muted_override": false
+    },
+    "evidence:light": {
+      "axe_violations": [],
+      "sidebar_gap_px": 288,
+      "scroll_overflow": false,
+      "legacy_header_rule": false,
+      "legacy_muted_override": false
+    },
+    "overview:dark": {
+      "axe_violations": [],
+      "sidebar_gap_px": 288,
+      "scroll_overflow": false,
+      "legacy_header_rule": false,
+      "legacy_muted_override": false
+    },
+    "streaming:dark": {
+      "axe_violations": [],
+      "sidebar_gap_px": 288,
+      "scroll_overflow": false,
+      "legacy_header_rule": false,
+      "legacy_muted_override": false
+    },
+    "data-sources:dark": {
+      "axe_violations": [],
+      "sidebar_gap_px": 288,
+      "scroll_overflow": false,
+      "legacy_header_rule": false,
+      "legacy_muted_override": false
+    },
+    "pipelines:dark": {
+      "axe_violations": [],
+      "sidebar_gap_px": 288,
+      "scroll_overflow": false,
+      "legacy_header_rule": false,
+      "legacy_muted_override": false
+    },
+    "warehouse:dark": {
+      "axe_violations": [],
+      "sidebar_gap_px": 288,
+      "scroll_overflow": false,
+      "legacy_header_rule": false,
+      "legacy_muted_override": false
+    },
+    "data-quality:dark": {
+      "axe_violations": [],
+      "sidebar_gap_px": 288,
+      "scroll_overflow": false,
+      "legacy_header_rule": false,
+      "legacy_muted_override": false
+    },
+    "monitoring:dark": {
+      "axe_violations": [],
+      "sidebar_gap_px": 288,
+      "scroll_overflow": false,
+      "legacy_header_rule": false,
+      "legacy_muted_override": false
+    },
+    "ml:dark": {
+      "axe_violations": [],
+      "sidebar_gap_px": 288,
+      "scroll_overflow": false,
+      "legacy_header_rule": false,
+      "legacy_muted_override": false
+    },
+    "evidence:dark": {
+      "axe_violations": [],
+      "sidebar_gap_px": 288,
+      "scroll_overflow": false,
+      "legacy_header_rule": false,
+      "legacy_muted_override": false
+    }
+  },
+  "nav_isolation": {
+    "streaming": {
+      "legacyHeader": false,
+      "mutedOverride": false
+    },
+    "data-sources": {
+      "legacyHeader": false,
+      "mutedOverride": false
+    },
+    "pipelines": {
+      "legacyHeader": false,
+      "mutedOverride": false
+    },
+    "warehouse": {
+      "legacyHeader": false,
+      "mutedOverride": false
+    },
+    "data-quality": {
+      "legacyHeader": false,
+      "mutedOverride": false
+    },
+    "monitoring": {
+      "legacyHeader": false,
+      "mutedOverride": false
+    },
+    "ml": {
+      "legacyHeader": false,
+      "mutedOverride": false
+    },
+    "evidence": {
+      "legacyHeader": false,
+      "mutedOverride": false
+    }
+  },
+  "viewports": {
+    "overview:390": {
+      "overflow": false
+    },
+    "streaming:390": {
+      "overflow": false
+    },
+    "data-sources:390": {
+      "overflow": false
+    },
+    "pipelines:390": {
+      "overflow": false
+    },
+    "warehouse:390": {
+      "overflow": false
+    },
+    "data-quality:390": {
+      "overflow": false
+    },
+    "monitoring:390": {
+      "overflow": false
+    },
+    "ml:390": {
+      "overflow": false
+    },
+    "evidence:390": {
+      "overflow": false
+    },
+    "1920x1080": {
+      "overflow": false
+    },
+    "768x1024": {
+      "overflow": false
+    }
+  },
+  "interactive": {
+    "overview_dropdown": "docs/assets/template-frontend-migration/overview-dropdown-open-1440x900.png",
+    "recorded_demo_popover": "docs/assets/template-frontend-migration/overview-popover-open-1440x900.png",
+    "streaming_playback": "docs/assets/template-frontend-migration/streaming-playback-running-1440x900.png",
+    "streaming_inspector": "docs/assets/template-frontend-migration/streaming-inspector-open-1440x900.png",
+    "data_sources_upload": "docs/assets/template-frontend-migration/data-sources-upload-state-1440x900.png",
+    "ml_product_select_light": "docs/assets/template-frontend-migration/ml-product-select-open-light-1440x900.png",
+    "ml_product_select_dark": "docs/assets/template-frontend-migration/ml-product-select-open-dark-1440x900.png",
+    "evidence_expanded": "docs/assets/template-frontend-migration/evidence-expanded-detail-1440x900.png",
+    "warehouse_charts_settled": "docs/assets/template-frontend-migration/warehouse-charts-settled-1440x900.png"
+  },
+  "functionality_preserved": [
+    "data-sources empty import status visible without fabricated rows",
+    "API/fixture contracts unchanged",
+    "SHOWCASE_MODE replay and upload simulation preserved",
+    "Evidence headlines and measured limits preserved",
+    "Navigation groups Workspace / Data Platform / Intelligence"
+  ],
+  "unresolved_axe": {},
+  "manifest_count": 51
+}

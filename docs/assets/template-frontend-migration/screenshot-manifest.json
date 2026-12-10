@@ -1,0 +1,422 @@
+[
+    {
+        "file":  "docs/assets/template-frontend-migration/overview-light-1440x900.png",
+        "route":  "/",
+        "theme":  "light",
+        "viewport":  "1440x900",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/overview-light-1440x900-full.png",
+        "route":  "/",
+        "theme":  "light",
+        "viewport":  "1440x900",
+        "kind":  "full-page"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/streaming-light-1440x900.png",
+        "route":  "/streaming/",
+        "theme":  "light",
+        "viewport":  "1440x900",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/streaming-light-1440x900-full.png",
+        "route":  "/streaming/",
+        "theme":  "light",
+        "viewport":  "1440x900",
+        "kind":  "full-page"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/data-sources-light-1440x900.png",
+        "route":  "/data-sources/",
+        "theme":  "light",
+        "viewport":  "1440x900",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/data-sources-light-1440x900-full.png",
+        "route":  "/data-sources/",
+        "theme":  "light",
+        "viewport":  "1440x900",
+        "kind":  "full-page"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/pipelines-light-1440x900.png",
+        "route":  "/pipelines/",
+        "theme":  "light",
+        "viewport":  "1440x900",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/pipelines-light-1440x900-full.png",
+        "route":  "/pipelines/",
+        "theme":  "light",
+        "viewport":  "1440x900",
+        "kind":  "full-page"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/warehouse-light-1440x900.png",
+        "route":  "/warehouse/",
+        "theme":  "light",
+        "viewport":  "1440x900",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/warehouse-light-1440x900-full.png",
+        "route":  "/warehouse/",
+        "theme":  "light",
+        "viewport":  "1440x900",
+        "kind":  "full-page"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/data-quality-light-1440x900.png",
+        "route":  "/data-quality/",
+        "theme":  "light",
+        "viewport":  "1440x900",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/data-quality-light-1440x900-full.png",
+        "route":  "/data-quality/",
+        "theme":  "light",
+        "viewport":  "1440x900",
+        "kind":  "full-page"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/monitoring-light-1440x900.png",
+        "route":  "/monitoring/",
+        "theme":  "light",
+        "viewport":  "1440x900",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/monitoring-light-1440x900-full.png",
+        "route":  "/monitoring/",
+        "theme":  "light",
+        "viewport":  "1440x900",
+        "kind":  "full-page"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/ml-light-1440x900.png",
+        "route":  "/ml/",
+        "theme":  "light",
+        "viewport":  "1440x900",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/ml-light-1440x900-full.png",
+        "route":  "/ml/",
+        "theme":  "light",
+        "viewport":  "1440x900",
+        "kind":  "full-page"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/evidence-light-1440x900.png",
+        "route":  "/evidence/",
+        "theme":  "light",
+        "viewport":  "1440x900",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/evidence-light-1440x900-full.png",
+        "route":  "/evidence/",
+        "theme":  "light",
+        "viewport":  "1440x900",
+        "kind":  "full-page"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/overview-dark-1440x900.png",
+        "route":  "/",
+        "theme":  "dark",
+        "viewport":  "1440x900",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/overview-dark-1440x900-full.png",
+        "route":  "/",
+        "theme":  "dark",
+        "viewport":  "1440x900",
+        "kind":  "full-page"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/streaming-dark-1440x900.png",
+        "route":  "/streaming/",
+        "theme":  "dark",
+        "viewport":  "1440x900",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/streaming-dark-1440x900-full.png",
+        "route":  "/streaming/",
+        "theme":  "dark",
+        "viewport":  "1440x900",
+        "kind":  "full-page"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/data-sources-dark-1440x900.png",
+        "route":  "/data-sources/",
+        "theme":  "dark",
+        "viewport":  "1440x900",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/data-sources-dark-1440x900-full.png",
+        "route":  "/data-sources/",
+        "theme":  "dark",
+        "viewport":  "1440x900",
+        "kind":  "full-page"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/pipelines-dark-1440x900.png",
+        "route":  "/pipelines/",
+        "theme":  "dark",
+        "viewport":  "1440x900",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/pipelines-dark-1440x900-full.png",
+        "route":  "/pipelines/",
+        "theme":  "dark",
+        "viewport":  "1440x900",
+        "kind":  "full-page"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/warehouse-dark-1440x900.png",
+        "route":  "/warehouse/",
+        "theme":  "dark",
+        "viewport":  "1440x900",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/warehouse-dark-1440x900-full.png",
+        "route":  "/warehouse/",
+        "theme":  "dark",
+        "viewport":  "1440x900",
+        "kind":  "full-page"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/data-quality-dark-1440x900.png",
+        "route":  "/data-quality/",
+        "theme":  "dark",
+        "viewport":  "1440x900",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/data-quality-dark-1440x900-full.png",
+        "route":  "/data-quality/",
+        "theme":  "dark",
+        "viewport":  "1440x900",
+        "kind":  "full-page"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/monitoring-dark-1440x900.png",
+        "route":  "/monitoring/",
+        "theme":  "dark",
+        "viewport":  "1440x900",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/monitoring-dark-1440x900-full.png",
+        "route":  "/monitoring/",
+        "theme":  "dark",
+        "viewport":  "1440x900",
+        "kind":  "full-page"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/ml-dark-1440x900.png",
+        "route":  "/ml/",
+        "theme":  "dark",
+        "viewport":  "1440x900",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/ml-dark-1440x900-full.png",
+        "route":  "/ml/",
+        "theme":  "dark",
+        "viewport":  "1440x900",
+        "kind":  "full-page"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/evidence-dark-1440x900.png",
+        "route":  "/evidence/",
+        "theme":  "dark",
+        "viewport":  "1440x900",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/evidence-dark-1440x900-full.png",
+        "route":  "/evidence/",
+        "theme":  "dark",
+        "viewport":  "1440x900",
+        "kind":  "full-page"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/overview-light-390x844.png",
+        "route":  "/",
+        "theme":  "light",
+        "viewport":  "390x844",
+        "kind":  "mobile"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/streaming-light-390x844.png",
+        "route":  "/streaming/",
+        "theme":  "light",
+        "viewport":  "390x844",
+        "kind":  "mobile"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/data-sources-light-390x844.png",
+        "route":  "/data-sources/",
+        "theme":  "light",
+        "viewport":  "390x844",
+        "kind":  "mobile"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/pipelines-light-390x844.png",
+        "route":  "/pipelines/",
+        "theme":  "light",
+        "viewport":  "390x844",
+        "kind":  "mobile"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/warehouse-light-390x844.png",
+        "route":  "/warehouse/",
+        "theme":  "light",
+        "viewport":  "390x844",
+        "kind":  "mobile"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/data-quality-light-390x844.png",
+        "route":  "/data-quality/",
+        "theme":  "light",
+        "viewport":  "390x844",
+        "kind":  "mobile"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/monitoring-light-390x844.png",
+        "route":  "/monitoring/",
+        "theme":  "light",
+        "viewport":  "390x844",
+        "kind":  "mobile"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/ml-light-390x844.png",
+        "route":  "/ml/",
+        "theme":  "light",
+        "viewport":  "390x844",
+        "kind":  "mobile"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/evidence-light-390x844.png",
+        "route":  "/evidence/",
+        "theme":  "light",
+        "viewport":  "390x844",
+        "kind":  "mobile"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/overview-light-1920x1080.png",
+        "route":  "/",
+        "theme":  "light",
+        "viewport":  "1920x1080",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/streaming-light-1920x1080.png",
+        "route":  "/streaming/",
+        "theme":  "light",
+        "viewport":  "1920x1080",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/ml-light-1920x1080.png",
+        "route":  "/ml/",
+        "theme":  "light",
+        "viewport":  "1920x1080",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/overview-light-768x1024.png",
+        "route":  "/",
+        "theme":  "light",
+        "viewport":  "768x1024",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/streaming-light-768x1024.png",
+        "route":  "/streaming/",
+        "theme":  "light",
+        "viewport":  "768x1024",
+        "kind":  "viewport"
+    },
+    {
+        "file":  "docs/assets/template-frontend-migration/ml-light-768x1024.png",
+        "route":  "/ml/",
+        "theme":  "light",
+        "viewport":  "768x1024",
+        "kind":  "viewport"
+    },
+    {
+        "viewport":  "1440x900",
+        "kind":  "interactive-dropdown",
+        "file":  "docs/assets/template-frontend-migration/overview-dropdown-open-1440x900.png",
+        "theme":  "light",
+        "route":  "/"
+    },
+    {
+        "viewport":  "1440x900",
+        "kind":  "interactive-popover",
+        "file":  "docs/assets/template-frontend-migration/overview-popover-open-1440x900.png",
+        "theme":  "light",
+        "route":  "/"
+    },
+    {
+        "viewport":  "1440x900",
+        "kind":  "interactive-playback",
+        "file":  "docs/assets/template-frontend-migration/streaming-playback-running-1440x900.png",
+        "theme":  "light",
+        "route":  "/streaming/"
+    },
+    {
+        "viewport":  "1440x900",
+        "kind":  "interactive-inspector",
+        "file":  "docs/assets/template-frontend-migration/streaming-inspector-open-1440x900.png",
+        "theme":  "light",
+        "route":  "/streaming/"
+    },
+    {
+        "viewport":  "1440x900",
+        "kind":  "interactive-upload",
+        "file":  "docs/assets/template-frontend-migration/data-sources-upload-state-1440x900.png",
+        "theme":  "light",
+        "route":  "/data-sources/"
+    },
+    {
+        "viewport":  "1440x900",
+        "kind":  "interactive-select",
+        "file":  "docs/assets/template-frontend-migration/ml-product-select-open-light-1440x900.png",
+        "theme":  "light",
+        "route":  "/ml/"
+    },
+    {
+        "viewport":  "1440x900",
+        "kind":  "interactive-select",
+        "file":  "docs/assets/template-frontend-migration/ml-product-select-open-dark-1440x900.png",
+        "theme":  "dark",
+        "route":  "/ml/"
+    },
+    {
+        "viewport":  "1440x900",
+        "kind":  "interactive-evidence",
+        "file":  "docs/assets/template-frontend-migration/evidence-expanded-detail-1440x900.png",
+        "theme":  "light",
+        "route":  "/evidence/"
+    },
+    {
+        "viewport":  "1440x900",
+        "kind":  "interactive-charts",
+        "file":  "docs/assets/template-frontend-migration/warehouse-charts-settled-1440x900.png",
+        "theme":  "light",
+        "route":  "/warehouse/"
+    }
+]

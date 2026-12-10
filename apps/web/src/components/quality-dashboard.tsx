@@ -2,129 +2,464 @@
 
 import { useEffect, useMemo, useState } from "react";
 
-import { CopyId, DataTable, Empty, ErrorState, LoadingState, PageHeader, Panel, ScopeBar, StatusBadge, StatusPill, Td, Th } from "@/components/ui/ops";
+import { PageFrame, PageSection } from "@/components/page-frame";
+import { StatusBadge, statusToneFromState } from "@/components/status-badge";
+import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from "@/components/ui/accordion";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Card, CardAction, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { CopyId } from "@/components/copy-id";
 import { formatDatasetLabel, formatPublicationSummary, formatSeverityLabel } from "@/lib/presentation/format";
 import { ApiError, getJson } from "@/lib/api";
-import type { WarehouseStatus } from "@/lib/types";
+import type { IngestionStats, WarehouseStatus } from "@/lib/types";
 import { formatCount, formatUtc } from "@/lib/utils";
 
-type QualityRun = { run_id: string; status: string; warehouse_publication_id: string; silver_publication_id: string | null; failure_count: number; injected: string | null; finished_at: string | null };
-type Finding = { id: number; run_id: string; check_id: string; check_type: string; severity: string; dataset: string; observed: string; expected: string; detail: string; passed: boolean; blocks_publication: boolean; business_id: string | null };
+type QualityRun = {
+  run_id: string;
+  status: string;
+  warehouse_publication_id: string;
+  silver_publication_id: string | null;
+  failure_count: number;
+  injected: string | null;
+  finished_at: string | null;
+};
+type Finding = {
+  id: number;
+  run_id: string;
+  check_id: string;
+  check_type: string;
+  severity: string;
+  dataset: string;
+  observed: string;
+  expected: string;
+  detail: string;
+  passed: boolean;
+  blocks_publication: boolean;
+  business_id: string | null;
+};
 
 export function QualityDashboard() {
   const [runs, setRuns] = useState<QualityRun[] | null>(null);
   const [findings, setFindings] = useState<Finding[]>([]);
   const [warehouse, setWarehouse] = useState<WarehouseStatus | null>(null);
+  const [ingestionStats, setIngestionStats] = useState<IngestionStats | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [openRun, setOpenRun] = useState<string | null>(null);
   const [query, setQuery] = useState("");
 
   useEffect(() => {
     let cancelled = false;
     async function load() {
       try {
-        const [history, allFindings, status] = await Promise.all([
+        const [history, allFindings, status, stats] = await Promise.all([
           getJson<{ runs: QualityRun[] }>("/api/v1/quality/runs?limit=40"),
           getJson<{ findings: Finding[] }>("/api/v1/quality/findings?failed_only=false&limit=200"),
           getJson<WarehouseStatus>("/api/v1/warehouse/status").catch(() => null),
+          getJson<IngestionStats>("/api/v1/ingestion/stats").catch(() => null),
         ]);
-        if (!cancelled) { setRuns(history.runs); setFindings(allFindings.findings); setWarehouse(status); setError(null); }
-      } catch (caught) { if (!cancelled) setError(caught instanceof ApiError ? caught.message : "The API request failed."); }
-      finally { if (!cancelled) setLoading(false); }
+        if (!cancelled) {
+          setRuns(history.runs);
+          setFindings(allFindings.findings);
+          setWarehouse(status);
+          setIngestionStats(stats);
+          setError(null);
+        }
+      } catch (caught) {
+        if (!cancelled) setError(caught instanceof ApiError ? caught.message : "The API request failed.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }
     void load();
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const current = useMemo(() => {
     const publication = warehouse?.ready ? warehouse.warehouse_publication_id : null;
-    return publication && runs ? runs.find((run) => run.warehouse_publication_id === publication) ?? null : null;
+    return publication && runs ? (runs.find((run) => run.warehouse_publication_id === publication) ?? null) : null;
   }, [runs, warehouse]);
+
   const inspectedRun = current ?? runs?.[0] ?? null;
+
+  const currentFindings = useMemo(
+    () => (inspectedRun ? findings.filter((finding) => finding.run_id === inspectedRun.run_id) : []),
+    [findings, inspectedRun],
+  );
+
+  const currentFailedFindings = currentFindings.filter((finding) => !finding.passed);
+  const currentBlockingFindings = currentFailedFindings.filter((finding) => finding.blocks_publication);
+
   const inspectedFindings = useMemo(() => {
     const rows = inspectedRun ? findings.filter((finding) => finding.run_id === inspectedRun.run_id) : [];
     const scoped = rows.length ? rows : findings.slice(0, 80);
     const normalized = query.trim().toLowerCase();
     if (!normalized) return scoped;
-    return scoped.filter((finding) => [finding.check_id, finding.check_type, finding.dataset, finding.severity, finding.detail, finding.business_id, finding.observed, finding.expected].some((value) => value?.toLowerCase().includes(normalized)));
+    return scoped.filter((finding) =>
+      [finding.check_id, finding.check_type, finding.dataset, finding.severity, finding.detail, finding.business_id, finding.observed, finding.expected].some(
+        (value) => value?.toLowerCase().includes(normalized),
+      ),
+    );
   }, [findings, inspectedRun, query]);
-  const currentFindings = useMemo(
-    () => (inspectedRun ? findings.filter((finding) => finding.run_id === inspectedRun.run_id) : []),
-    [findings, inspectedRun],
-  );
-  const currentFailedFindings = currentFindings.filter((finding) => !finding.passed);
-  const currentBlockingFindings = currentFailedFindings.filter((finding) => finding.blocks_publication);
-  const groups = useMemo(() => {
-    const map = new Map<string, { check_id: string; check_type: string; dataset: string; total: number; failed: number; blocking: number; sample: string }>();
-    for (const finding of findings) {
-      const key = `${finding.check_type}|${finding.check_id}|${finding.dataset}`;
-      const group = map.get(key) ?? { check_id: finding.check_id, check_type: finding.check_type, dataset: finding.dataset, total: 0, failed: 0, blocking: 0, sample: finding.detail || `${finding.observed} vs ${finding.expected}` };
-      group.total += 1; if (!finding.passed) group.failed += 1; if (!finding.passed && finding.blocks_publication) group.blocking += 1;
-      map.set(key, group);
-    }
-    return [...map.values()].sort((left, right) => right.failed - left.failed || right.total - left.total);
-  }, [findings]);
+
   const historicalFailures = (runs ?? []).filter((run) => run.status !== "passed").length;
   const maxFailures = Math.max(1, ...(runs ?? []).map((run) => run.failure_count));
 
-  if (loading) return <LoadingState label="Loading quality executions…" />;
-  if (!runs) return <ErrorState title="Quality unavailable" detail={error} />;
+  if (loading) {
+    return (
+      <div className="@container/main flex flex-1 flex-col gap-4 py-4 md:gap-6 md:py-6">
+        <div className="grid gap-4 px-4 lg:px-6 sm:grid-cols-2 xl:grid-cols-4">
+          {Array.from({ length: 4 }).map((_, index) => (
+            <Skeleton className="h-28 rounded-xl" key={index} />
+          ))}
+        </div>
+        <Skeleton className="mx-4 h-96 rounded-xl lg:mx-6" />
+      </div>
+    );
+  }
+
+  if (!runs) {
+    return (
+      <div className="flex flex-1 flex-col gap-4 p-6">
+        <Alert variant="destructive">
+          <AlertTitle>Quality unavailable</AlertTitle>
+          <AlertDescription>{error}</AlertDescription>
+        </Alert>
+      </div>
+    );
+  }
 
   const currentPassed = current?.status === "passed";
+
   return (
-    <div className="quality-page">
-      <PageHeader breadcrumb="Data Quality" title="Data quality" description="Blocking gates, reconciled evidence, and explainable failures" aside={currentPassed ? <StatusPill tone="ok">Current passed</StatusPill> : current ? <StatusPill tone="bad">Current failed</StatusPill> : <StatusPill tone="warn">No evidence</StatusPill>} />
-      {error ? <ScopeBar>The latest refresh failed. Figures below are the previous response. {error}</ScopeBar> : null}
-      <div className="quality-console">
-        <aside className={`quality-gate-card ${currentPassed ? "pass" : current ? "fail" : ""}`} aria-label="Current quality gate">
-          <span className="gate-label">Current gate</span>
-          <div className="gate-verdict">{currentPassed ? "PASS" : current ? "FAIL" : "—"}</div>
-          <p className="text-sm text-[var(--secondary)]">{current?.finished_at ? formatUtc(current.finished_at) : "No validation timestamp"}</p>
-          <dl className="event-inspector-meta mt-4">
-            <div><dt>Failed checks</dt><dd>{formatCount(current?.failure_count ?? null)}</dd></div>
-            <div><dt>Findings</dt><dd>{formatCount(currentFailedFindings.length)}</dd></div>
-            <div><dt>Blocking</dt><dd>{formatCount(currentBlockingFindings.length)}</dd></div>
-            <div><dt>Prior failures</dt><dd>{formatCount(historicalFailures)}</dd></div>
-          </dl>
-          {warehouse?.warehouse_publication_id ? (
-            <p className="text-xs text-[var(--muted)] mt-3">
-              {formatPublicationSummary(warehouse.warehouse_publication_id, { recordedAt: warehouse.published_at, kind: "warehouse" })}
-            </p>
-          ) : null}
-        </aside>
-        <div>
-      <Panel title="Validation checks" detail={inspectedRun ? `Current gate run · ${formatUtc(inspectedRun.finished_at) ?? "in progress"}` : "Latest available run"} action={<StatusPill tone="info">{inspectedFindings.length} rows</StatusPill>}>
-        <div className="quality-filters"><label htmlFor="quality-search">Search current checks</label><input id="quality-search" type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Rule, dataset, ID, or evidence" /></div>
-        {inspectedFindings.length ? <DataTable className="quality-checks-table" label="Structured quality checks"><thead><tr><Th>Check</Th><Th>Dataset</Th><Th>Result</Th><Th>Severity</Th><Th>Evidence summary</Th><Th>Details</Th></tr></thead><tbody>{inspectedFindings.map((finding) => <tr key={finding.id}><Td><b>{humanizeRule(finding.check_id)}</b><div className="quality-rule-meta">{humanizeType(finding.check_type)}</div></Td><Td><span className="quality-dataset-label">{formatDatasetLabel(finding.dataset)}</span></Td><Td><StatusBadge tone={finding.passed ? "ok" : "bad"}>{finding.passed ? "Passed" : "Failed"}</StatusBadge>{finding.blocks_publication ? <div className="quality-blocking">Blocks publication</div> : null}</Td><Td><span className="quality-severity">{formatSeverityLabel(finding.severity)}</span></Td><Td><span className="evidence-summary" title={`${formatEvidence(finding.observed)} · ${formatEvidence(finding.expected)}`}>{summarizeFinding(finding)}</span></Td><Td><details className="quality-evidence"><summary>Details</summary><div><p>{finding.detail || "No explanation recorded."}</p><p>Rule ID: <code>{finding.check_id}</code></p><p>Dataset ID: <code>{finding.dataset}</code></p><p>Business ID: <code>{finding.business_id ?? "—"}</code></p><p>Observed: <code>{formatEvidence(finding.observed)}</code></p><p>Expected: <code>{formatEvidence(finding.expected)}</code></p></div></details></Td></tr>)}</tbody></DataTable> : <Empty>{query ? "No quality evidence matches this search." : "No structured quality findings are available for the current run."}</Empty>}
-      </Panel>
+    <PageFrame
+      title="Data quality"
+      description="Blocking gates, reconciled evidence, and explainable failures"
+      aside={
+        currentPassed ? (
+          <StatusBadge tone="ok">Current passed</StatusBadge>
+        ) : current ? (
+          <StatusBadge tone="bad">Current failed</StatusBadge>
+        ) : (
+          <StatusBadge tone="warn">No evidence</StatusBadge>
+        )
+      }
+    >
+      {error ? (
+        <PageSection>
+          <Alert>
+            <AlertTitle>Refresh delayed</AlertTitle>
+            <AlertDescription>The latest refresh failed. Figures below are the previous response. {error}</AlertDescription>
+          </Alert>
+        </PageSection>
+      ) : null}
 
-      <div className="two-col mt-4">
-        <Panel title="Validation history" detail="Recorded failure counts">
-          <div className="validation-history">{runs.slice(0, 12).map((run) => <div className="validation-history-row" key={run.run_id}><div><span>{run.finished_at ? formatUtc(run.finished_at).slice(0, 16) : "No finish time"}</span><b>{run.failure_count} failures</b><StatusBadge tone={run.status === "passed" ? "ok" : "bad"}>{run.status}</StatusBadge></div><i><b style={{ width: `${run.failure_count ? Math.max(8, (run.failure_count / maxFailures) * 100) : 4}%` }} /></i></div>)}</div>
-        </Panel>
-        <Panel title="Validation group breakdown" detail="Rule coverage across recorded runs">
-          {groups.length ? <div className="validation-groups-list">{groups.map((group) => <div key={`${group.check_type}-${group.check_id}-${group.dataset}`}><div><b>{humanizeRule(group.check_id)}</b><span>{humanizeType(group.check_type)} · {group.dataset}</span></div><strong className={group.failed ? "bad-text" : "ok-text"}>{group.failed}/{group.total} failed</strong><small title={group.sample}>{group.blocking} blocking · {group.sample}</small></div>)}</div> : <Empty>No validation groups are available.</Empty>}
-        </Panel>
-      </div>
-
-      <div className="two-col mt-4">
-        <Panel title="Historical incidents" detail="Earlier failed candidates, kept for context">
-          {groups.filter((group) => group.failed > 0).length ? <ul>{groups.filter((group) => group.failed > 0).slice(0, 8).map((group) => <li key={`incident-${group.check_id}-${group.dataset}`} className="history-item"><div><b>{humanizeRule(group.check_id)}</b><StatusBadge tone={group.blocking ? "bad" : "warn"}>{group.blocking ? "Blocking" : "Review"}</StatusBadge></div><details className="history-evidence"><summary>View evidence</summary><p>{group.sample}</p></details><small>{group.failed} failed finding{group.failed === 1 ? "" : "s"} · {group.dataset}</small></li>)}</ul> : <Empty>No failed findings are stored in the returned page.</Empty>}
-        </Panel>
-        <Panel title="Publication integrity" detail="Current publication and source identifiers">
-          <div className="meta-list"><div><span>Current candidate</span><b>{currentPassed ? "Validated" : current ? "Failed" : "No evidence"}</b></div><div><span>Warehouse publication</span><b><CopyId value={current?.warehouse_publication_id ?? warehouse?.warehouse_publication_id ?? null} /></b></div><div><span>Silver publication</span><b><CopyId value={current?.silver_publication_id ?? warehouse?.silver_publication_id ?? null} /></b></div><div><span>Active blocking state</span><b>{currentPassed ? "No" : currentBlockingFindings.length ? "Review" : "Not measured"}</b></div></div>
-        </Panel>
-      </div>
-      <ScopeBar>Historical failures are context, not active incidents. Blocking state follows current API evidence.</ScopeBar>
-
-      <Panel title="Execution history" detail="Recorded quality runs and publication state">
-        {runs.length ? <DataTable label="Quality execution history"><thead><tr><Th>Finished UTC</Th><Th>Status</Th><Th>Failures</Th><Th>Injection</Th><Th>Publication</Th><Th>Open</Th></tr></thead><tbody>{runs.map((run) => { const serving = warehouse?.warehouse_publication_id === run.warehouse_publication_id; return <tr key={run.run_id}><Td className="font-mono text-xs">{formatUtc(run.finished_at)}</Td><Td><StatusBadge tone={run.status === "passed" ? "ok" : "bad"}>{run.status}</StatusBadge>{serving ? <span className="ml-2 text-xs text-[var(--accent)]">serving</span> : null}</Td><Td>{run.failure_count}</Td><Td>{run.injected ?? "—"}</Td><Td className="font-mono text-xs" title={run.warehouse_publication_id}>{run.warehouse_publication_id.slice(0, 10)}…</Td><Td><button type="button" className="text-xs text-[var(--accent)]" onClick={() => setOpenRun(openRun === run.run_id ? null : run.run_id)}>{openRun === run.run_id ? "Hide" : "Details"}</button></Td></tr>; })}</tbody></DataTable> : <Empty>No quality run has been recorded.</Empty>}
-        {openRun ? <div className="selected-run"><p>Run <CopyId value={openRun} /></p><p>Silver publication {runs.find((run) => run.run_id === openRun)?.silver_publication_id ?? "—"}</p></div> : null}
-      </Panel>
+      <PageSection>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <Card className={currentPassed ? "border-emerald-500/30" : current ? "border-red-500/30" : undefined}>
+            <CardHeader className="pb-2">
+              <CardDescription>Current gate</CardDescription>
+              <CardTitle className="text-2xl font-semibold">{currentPassed ? "Pass" : current ? "Fail" : "—"}</CardTitle>
+              <CardAction>
+                <StatusBadge tone={currentPassed ? "ok" : current ? "bad" : "warn"}>
+                  {current?.status ?? "unknown"}
+                </StatusBadge>
+              </CardAction>
+            </CardHeader>
+            <CardFooter className="text-muted-foreground text-xs">
+              {current?.finished_at ? formatUtc(current.finished_at) : "No validation timestamp"}
+            </CardFooter>
+          </Card>
+          <SummaryMetric label="Failed checks" value={formatCount(current?.failure_count ?? null)} />
+          <SummaryMetric label="Findings" value={formatCount(currentFailedFindings.length)} />
+          <SummaryMetric
+            label="Blocking"
+            value={formatCount(currentBlockingFindings.length)}
+            footnote={
+              ingestionStats !== null ? `${formatCount(ingestionStats.quarantined_records)} quarantined records` : undefined
+            }
+          />
         </div>
-      </div>
-    </div>
+        {warehouse?.warehouse_publication_id ? (
+          <p className="text-muted-foreground mt-3 text-xs">
+            {formatPublicationSummary(warehouse.warehouse_publication_id, {
+              recordedAt: warehouse.published_at,
+              kind: "warehouse",
+            })}
+          </p>
+        ) : null}
+      </PageSection>
+
+      <PageSection>
+        <Card>
+          <CardHeader className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <CardTitle>Validation findings</CardTitle>
+              <CardDescription>
+                {inspectedRun
+                  ? `Current gate run · ${formatUtc(inspectedRun.finished_at) ?? "in progress"}`
+                  : "Latest available run"}
+              </CardDescription>
+            </div>
+            <div className="flex w-full flex-col gap-2 sm:w-72">
+              <label className="sr-only" htmlFor="quality-search">
+                Search checks
+              </label>
+              <Input
+                id="quality-search"
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Rule, dataset, ID, or evidence"
+              />
+              <StatusBadge tone="info" className="w-fit">
+                {inspectedFindings.length} rows
+              </StatusBadge>
+            </div>
+          </CardHeader>
+          <div className="px-6 pb-6">
+            {inspectedFindings.length ? (
+              <div className="overflow-x-auto rounded-md border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Check</TableHead>
+                      <TableHead>Dataset</TableHead>
+                      <TableHead>Result</TableHead>
+                      <TableHead>Severity</TableHead>
+                      <TableHead className="min-w-[12rem]">Evidence</TableHead>
+                      <TableHead className="w-[8rem]">Details</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {inspectedFindings.map((finding) => (
+                      <TableRow key={finding.id}>
+                        <TableCell>
+                          <p className="font-medium">{humanizeRule(finding.check_id)}</p>
+                          <p className="text-muted-foreground text-xs">{humanizeType(finding.check_type)}</p>
+                        </TableCell>
+                        <TableCell>{formatDatasetLabel(finding.dataset)}</TableCell>
+                        <TableCell>
+                          <div className="flex flex-col gap-1">
+                            <StatusBadge tone={finding.passed ? "ok" : "bad"}>
+                              {finding.passed ? "Passed" : "Failed"}
+                            </StatusBadge>
+                            {finding.blocks_publication ? (
+                              <StatusBadge tone="bad" className="w-fit text-[10px]">
+                                Blocks publication
+                              </StatusBadge>
+                            ) : null}
+                          </div>
+                        </TableCell>
+                        <TableCell>
+                          <StatusBadge tone={statusToneFromState(finding.severity)}>
+                            {formatSeverityLabel(finding.severity)}
+                          </StatusBadge>
+                        </TableCell>
+                        <TableCell
+                          className="text-muted-foreground max-w-xs text-xs"
+                          title={`${formatEvidence(finding.observed)} · ${formatEvidence(finding.expected)}`}
+                        >
+                          {summarizeFinding(finding)}
+                        </TableCell>
+                        <TableCell>
+                          <Accordion type="single" collapsible>
+                            <AccordionItem value={`evidence-${finding.id}`} className="border-0">
+                              <AccordionTrigger className="py-1 text-xs hover:no-underline">
+                                Evidence
+                              </AccordionTrigger>
+                              <AccordionContent className="text-muted-foreground space-y-1 text-xs">
+                                <p>{finding.detail || "No explanation recorded."}</p>
+                                <p>
+                                  Rule ID: <code className="font-mono">{finding.check_id}</code>
+                                </p>
+                                <p>
+                                  Dataset: <code className="font-mono">{finding.dataset}</code>
+                                </p>
+                                <p>
+                                  Business ID: <code className="font-mono">{finding.business_id ?? "—"}</code>
+                                </p>
+                                <p>
+                                  Observed: <code className="font-mono">{formatEvidence(finding.observed)}</code>
+                                </p>
+                                <p>
+                                  Expected: <code className="font-mono">{formatEvidence(finding.expected)}</code>
+                                </p>
+                              </AccordionContent>
+                            </AccordionItem>
+                          </Accordion>
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            ) : (
+              <p className="text-muted-foreground py-8 text-center text-sm">
+                {query
+                  ? "No quality evidence matches this search."
+                  : "No structured quality findings are available for the current run."}
+              </p>
+            )}
+          </div>
+        </Card>
+      </PageSection>
+
+      <PageSection>
+        <div className="grid gap-4 xl:grid-cols-2">
+          <Card className="min-w-0">
+            <CardHeader>
+              <CardTitle>Execution history</CardTitle>
+              <CardDescription>Recorded quality runs and publication state</CardDescription>
+            </CardHeader>
+            <div className="px-6 pb-6">
+              {runs.length ? (
+                <div className="overflow-x-auto rounded-md border">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Finished UTC</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Failures</TableHead>
+                        <TableHead>Injection</TableHead>
+                        <TableHead>Publication</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {runs.map((run) => {
+                        const serving = warehouse?.warehouse_publication_id === run.warehouse_publication_id;
+                        const barWidth = run.failure_count
+                          ? Math.max(8, (run.failure_count / maxFailures) * 100)
+                          : 4;
+                        return (
+                          <TableRow key={run.run_id}>
+                            <TableCell className="font-mono text-xs whitespace-nowrap">
+                              {formatUtc(run.finished_at)}
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex flex-wrap items-center gap-2">
+                                <StatusBadge tone={run.status === "passed" ? "ok" : "bad"}>{run.status}</StatusBadge>
+                                {serving ? (
+                                  <span className="text-primary text-xs font-medium">serving</span>
+                                ) : null}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="flex min-w-[5rem] items-center gap-2">
+                                <span className="tabular-nums">{run.failure_count}</span>
+                                <div className="bg-muted h-1.5 flex-1 overflow-hidden rounded-full">
+                                  <div
+                                    className="bg-destructive/80 h-full rounded-full"
+                                    style={{ width: `${barWidth}%` }}
+                                    aria-hidden
+                                  />
+                                </div>
+                              </div>
+                            </TableCell>
+                            <TableCell className="text-xs">{run.injected ?? "—"}</TableCell>
+                            <TableCell className="font-mono text-xs" title={run.warehouse_publication_id}>
+                              {run.warehouse_publication_id.slice(0, 10)}…
+                            </TableCell>
+                          </TableRow>
+                        );
+                      })}
+                    </TableBody>
+                  </Table>
+                </div>
+              ) : (
+                <p className="text-muted-foreground py-6 text-center text-sm">No quality run has been recorded.</p>
+              )}
+            </div>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Publication integrity</CardTitle>
+              <CardDescription>Current publication and source identifiers</CardDescription>
+            </CardHeader>
+            <div className="px-6 pb-6">
+              <Accordion type="single" collapsible defaultValue="integrity">
+                <AccordionItem value="integrity">
+                  <AccordionTrigger>Identifiers and blocking state</AccordionTrigger>
+                  <AccordionContent>
+                    <dl className="space-y-3 text-sm">
+                      <div>
+                        <dt className="text-muted-foreground text-xs">Current candidate</dt>
+                        <dd className="font-medium">
+                          {currentPassed ? "Validated" : current ? "Failed" : "No evidence"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground text-xs">Warehouse publication</dt>
+                        <dd>
+                          <CopyId
+                            value={current?.warehouse_publication_id ?? warehouse?.warehouse_publication_id ?? null}
+                          />
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground text-xs">Silver publication</dt>
+                        <dd>
+                          <CopyId value={current?.silver_publication_id ?? warehouse?.silver_publication_id ?? null} />
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground text-xs">Active blocking state</dt>
+                        <dd className="font-medium">
+                          {currentPassed ? "No" : currentBlockingFindings.length ? "Review" : "Not measured"}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-muted-foreground text-xs">Prior failed runs</dt>
+                        <dd className="font-medium tabular-nums">{formatCount(historicalFailures)}</dd>
+                      </div>
+                    </dl>
+                  </AccordionContent>
+                </AccordionItem>
+              </Accordion>
+            </div>
+          </Card>
+        </div>
+        <p className="text-muted-foreground mt-4 text-xs">
+          Historical failures are context, not active incidents. Blocking state follows current API evidence.
+        </p>
+      </PageSection>
+    </PageFrame>
+  );
+}
+
+function SummaryMetric({
+  label,
+  value,
+  footnote,
+}: {
+  label: string;
+  value: string;
+  footnote?: string;
+}) {
+  return (
+    <Card>
+      <CardHeader className="pb-2">
+        <CardDescription>{label}</CardDescription>
+        <CardTitle className="text-2xl font-semibold tabular-nums">{value}</CardTitle>
+      </CardHeader>
+      {footnote ? <CardFooter className="text-muted-foreground text-xs">{footnote}</CardFooter> : null}
+    </Card>
   );
 }
 
@@ -147,9 +482,13 @@ function formatEvidence(value: string) {
   try {
     const parsed: unknown = JSON.parse(value);
     if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return Object.entries(parsed as Record<string, unknown>).map(([key, item]) => `${key}: ${String(item)}`).join(" · ");
+      return Object.entries(parsed as Record<string, unknown>)
+        .map(([key, item]) => `${key}: ${String(item)}`)
+        .join(" · ");
     }
-  } catch { /* plain scalar evidence */ }
+  } catch {
+    /* plain scalar evidence */
+  }
   return value;
 }
 
@@ -163,7 +502,8 @@ function summarizeFinding(finding: Finding) {
   const observed = Number(finding.observed);
   if (Number.isFinite(observed)) {
     if (finding.check_id === "freshness.event_age_days") return `${observed} day${observed === 1 ? "" : "s"} old`;
-    if (finding.check_id === "freshness.warehouse_publication_age_seconds") return `${formatDuration(observed)} since publish`;
+    if (finding.check_id === "freshness.warehouse_publication_age_seconds")
+      return `${formatDurationSeconds(observed)} since publish`;
     if (observed === 0 && finding.passed) return "Matched · no variance";
     return `${finding.passed ? "Matched" : "Observed"} · ${finding.observed}`;
   }
@@ -171,7 +511,9 @@ function summarizeFinding(finding: Finding) {
 }
 
 function parseCurrencyEvidence(value: string): Record<string, string> | null {
-  const match = value.match(/^\{['"]EUR['"]:\s*['"]([^'"]+)['"],\s*['"]GBP['"]:\s*['"]([^'"]+)['"],\s*['"]USD['"]:\s*['"]([^'"]+)['"]\}$/);
+  const match = value.match(
+    /^\{['"]EUR['"]:\s*['"]([^'"]+)['"],\s*['"]GBP['"]:\s*['"]([^'"]+)['"],\s*['"]USD['"]:\s*['"]([^'"]+)['"]\}$/,
+  );
   return match ? { EUR: match[1], GBP: match[2], USD: match[3] } : null;
 }
 
@@ -179,7 +521,7 @@ function formatCurrencyEvidence(value: Record<string, string>) {
   return `EUR ${value.EUR} · GBP ${value.GBP} · USD ${value.USD}`;
 }
 
-function formatDuration(seconds: number) {
+function formatDurationSeconds(seconds: number) {
   if (seconds < 60) return `${seconds}s`;
   const minutes = Math.floor(seconds / 60);
   const remainder = Math.round(seconds % 60);

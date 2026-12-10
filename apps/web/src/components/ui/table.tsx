@@ -1,13 +1,14 @@
 "use client"
 
 import * as React from "react"
-import { cn } from "@/lib/utils"
+import { cn } from "cn"
 
 function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
     <div
       data-slot="table-container"
-      className="relative w-full overflow-x-auto"
+      className="relative max-w-full w-full min-w-0 overflow-x-auto"
+      tabIndex={0}
     >
       <table
         data-slot="table"
